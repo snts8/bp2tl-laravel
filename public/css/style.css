@@ -558,8 +558,8 @@ table.qtable{width:100%; border-collapse:collapse; min-width:720px;}
    Chatbot floating widget
    ========================================================= */
 .chatbot-fab{
-  position:fixed; right:20px; bottom:20px; z-index:60;
-  width:58px; height:58px; border-radius:50%;
+  position:fixed; right:26px; bottom:26px; z-index:60;
+  width:76px; height:76px; border-radius:50%;
   background:var(--gold-500); color:var(--navy-900);
   border:2px solid var(--gold-700);
   display:flex; align-items:center; justify-content:center;
@@ -571,44 +571,27 @@ table.qtable{width:100%; border-collapse:collapse; min-width:720px;}
 .chatbot-fab.open .icon-chat{display:none;}
 .chatbot-fab.open .icon-close{display:block;}
 
-/* Label "Chatbot" melayang di atas tombol (hilang saat panel dibuka) */
-.chatbot-label{
-  position:absolute; left:50%; bottom:calc(100% + 12px);
-  transform:translateX(-50%); pointer-events:none;
+/* Teks "CHATBOT" melingkari tombol (cincin berputar pelan; hilang saat panel dibuka) */
+.chatbot-ring{
+  position:absolute; top:50%; left:50%;
+  width:158%; height:158%; transform:translate(-50%,-50%);
+  pointer-events:none;
 }
-.chatbot-label-pill{
-  position:relative; display:flex; align-items:center;
-  padding:6px 13px; border-radius:999px;
-  background:#0A2A43; border:1.5px solid var(--gold-500);
-  box-shadow:0 6px 16px rgba(10,42,67,.3);
-  font-family:'Poppins',sans-serif; font-size:13px; font-weight:600;
-  letter-spacing:.02em; line-height:1; color:#fff; white-space:nowrap;
-  animation:chatbot-label-float 2.4s ease-in-out infinite;
+.chatbot-ring svg{
+  display:block; width:100%; height:100%; overflow:visible;
+  filter:drop-shadow(0 6px 12px rgba(10,42,67,.3));
+  animation:chatbot-ring-spin 14s linear infinite;
 }
-/* segitiga kecil yang menunjuk ke tombol */
-.chatbot-label-pill::after{
-  content:""; position:absolute; left:50%; top:100%;
-  width:8px; height:8px; background:#0A2A43;
-  border-right:1.5px solid var(--gold-500); border-bottom:1.5px solid var(--gold-500);
-  transform:translate(-50%,-4px) rotate(45deg);
-}
-.chatbot-label-pill span{
-  display:inline-block;
-  animation:chatbot-letter-wave 1.8s ease-in-out infinite;
-  animation-delay:calc(var(--i) * .09s);
-}
-.chatbot-fab.open .chatbot-label{display:none;}
-@keyframes chatbot-label-float{0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);}}
-@keyframes chatbot-letter-wave{
-  0%,55%,100%{transform:translateY(0); color:#fff;}
-  25%{transform:translateY(-3px); color:var(--gold-500);}
-}
+.chatbot-fab:hover .chatbot-ring svg{animation-play-state:paused;}
+.chatbot-fab.open .chatbot-ring{display:none;}
+@keyframes chatbot-ring-spin{to{transform:rotate(360deg);}}
 @media (prefers-reduced-motion: reduce){
-  .chatbot-label-pill,.chatbot-label-pill span{animation:none !important;}
+  .chatbot-ring svg{animation:none !important;}
+}
 }
 
 .chatbot-panel{
-  position:fixed; right:20px; bottom:90px; z-index:60;
+  position:fixed; right:20px; bottom:122px; z-index:60;
   width:min(360px, calc(100vw - 32px));
   height:min(480px, calc(100vh - 150px));
   background:var(--surface); border-radius:10px; overflow:hidden;
@@ -692,8 +675,8 @@ table.qtable{width:100%; border-collapse:collapse; min-width:720px;}
 
 @media (max-width:480px){
   .hero-actions .btn{width:100%; max-width:320px; white-space:normal;}
-  .chatbot-panel{right:16px; bottom:84px;}
-  .chatbot-fab{right:16px; bottom:16px;}
+  .chatbot-panel{right:16px; bottom:108px;}
+  .chatbot-fab{right:22px; bottom:22px; width:68px; height:68px;}
 }
 
 /* ---------------- Admin: perbaikan responsive mobile ----------------
@@ -992,11 +975,11 @@ table.qtable.faq-table{table-layout:fixed; min-width:0; width:100%;}
 
   /* Panel chatbot: hampir selebar layar, tinggi mengikuti layar (anti-keyboard) */
   .chatbot-panel{
-    left:12px; right:12px; bottom:82px; width:auto;
-    height:min(520px, calc(100vh - 120px));
-    height:min(520px, calc(100dvh - 120px));
+    left:12px; right:12px; bottom:112px; width:auto;
+    height:min(520px, calc(100vh - 150px));
+    height:min(520px, calc(100dvh - 150px));
   }
-  .chatbot-fab{right:14px; bottom:calc(14px + env(safe-area-inset-bottom, 0px));}
+  .chatbot-fab{right:24px; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); width:68px; height:68px;}
   .chat-bubble{max-width:90%;}
 }
 
