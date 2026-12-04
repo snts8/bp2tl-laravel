@@ -571,6 +571,42 @@ table.qtable{width:100%; border-collapse:collapse; min-width:720px;}
 .chatbot-fab.open .icon-chat{display:none;}
 .chatbot-fab.open .icon-close{display:block;}
 
+/* Label "Chatbot" melayang di atas tombol (hilang saat panel dibuka) */
+.chatbot-label{
+  position:absolute; left:50%; bottom:calc(100% + 12px);
+  transform:translateX(-50%); pointer-events:none;
+}
+.chatbot-label-pill{
+  position:relative; display:flex; align-items:center;
+  padding:6px 13px; border-radius:999px;
+  background:#0A2A43; border:1.5px solid var(--gold-500);
+  box-shadow:0 6px 16px rgba(10,42,67,.3);
+  font-family:'Poppins',sans-serif; font-size:13px; font-weight:600;
+  letter-spacing:.02em; line-height:1; color:#fff; white-space:nowrap;
+  animation:chatbot-label-float 2.4s ease-in-out infinite;
+}
+/* segitiga kecil yang menunjuk ke tombol */
+.chatbot-label-pill::after{
+  content:""; position:absolute; left:50%; top:100%;
+  width:8px; height:8px; background:#0A2A43;
+  border-right:1.5px solid var(--gold-500); border-bottom:1.5px solid var(--gold-500);
+  transform:translate(-50%,-4px) rotate(45deg);
+}
+.chatbot-label-pill span{
+  display:inline-block;
+  animation:chatbot-letter-wave 1.8s ease-in-out infinite;
+  animation-delay:calc(var(--i) * .09s);
+}
+.chatbot-fab.open .chatbot-label{display:none;}
+@keyframes chatbot-label-float{0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);}}
+@keyframes chatbot-letter-wave{
+  0%,55%,100%{transform:translateY(0); color:#fff;}
+  25%{transform:translateY(-3px); color:var(--gold-500);}
+}
+@media (prefers-reduced-motion: reduce){
+  .chatbot-label-pill,.chatbot-label-pill span{animation:none !important;}
+}
+
 .chatbot-panel{
   position:fixed; right:20px; bottom:90px; z-index:60;
   width:min(360px, calc(100vw - 32px));
