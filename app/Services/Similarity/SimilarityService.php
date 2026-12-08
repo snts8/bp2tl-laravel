@@ -24,7 +24,7 @@ class SimilarityService
     }
 
     /**
-     * @return array{status:string,skor:float,pertanyaan:?string,jawaban:?string,code:?string,saran:array,saran_detail:array}
+     * @return array{status:string,skor:float,pertanyaan:?string,jawaban:?string,code:?string,oleh:?string,saran:array,saran_detail:array}
      */
     public function cariSerupa(string $teks): array
     {
@@ -37,19 +37,20 @@ class SimilarityService
     }
 
     /**
-     * @return array<int,array{code:?string,p:string,j:string,kk:string}>
+     * @return array<int,array{code:?string,p:string,j:string,kk:string,o:?string}>
      */
     public function muatEntri(): array
     {
         $entries = [];
 
-        $faq = ChatbotFaq::query()->toBase()->orderBy('id')->get(['pertanyaan', 'jawaban', 'kata_kunci']);
+        $faq = ChatbotFaq::query()->toBase()->orderBy('id')->get(['pertanyaan', 'jawaban', 'kata_kunci', 'dilatih_oleh']);
         foreach ($faq as $r) {
             $entries[] = [
                 'code' => null,
                 'p'    => (string) $r->pertanyaan,
                 'j'    => (string) $r->jawaban,
                 'kk'   => (string) ($r->kata_kunci ?? ''),
+                'o'    => $r->dilatih_oleh,
             ];
         }
 
@@ -59,13 +60,14 @@ class SimilarityService
             ->whereNotNull('jawaban')
             ->where('jawaban', '<>', '')
             ->orderBy('code')
-            ->get(['code', 'pertanyaan', 'jawaban']);
+            ->get(['code', 'pertanyaan', 'jawaban', 'dijawab_oleh']);
         foreach ($tiket as $r) {
             $entries[] = [
                 'code' => (string) $r->code,
                 'p'    => (string) $r->pertanyaan,
                 'j'    => (string) $r->jawaban,
                 'kk'   => '',
+                'o'    => $r->dijawab_oleh,
             ];
         }
 
