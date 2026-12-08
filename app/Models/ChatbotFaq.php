@@ -12,5 +12,5 @@ class ChatbotFaq extends Model
 
     protected $table = 'chatbot_faq';
 
-    protected $fillable = ['pertanyaan', 'jawaban', 'kata_kunci'];
+    protected $fillable = ['pertanyaan', 'jawaban', 'kata_kunci', 'dilatih_oleh'];
 }
