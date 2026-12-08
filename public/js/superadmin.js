@@ -189,6 +189,7 @@ document.addEventListener('DOMContentLoaded', async () => {
      LOG AKTIVITAS
      ========================================================= */
   const logActionFilter = document.getElementById('logActionFilter');
+  const logUserFilter   = document.getElementById('logUserFilter');
   const logSearchInput  = document.getElementById('logSearchInput');
   const logRefreshBtn   = document.getElementById('logRefreshBtn');
   const logTableBody    = document.getElementById('logTableBody');
@@ -224,6 +225,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const res = await bp2tlSuperadminLog({
       action: logActionFilter.value,
+      user: logUserFilter.value,
       search: logSearchInput.value.trim(),
     });
     isFetchingLog = false;
@@ -248,6 +250,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if(silent && !hasChanged) return;
 
+    // Isi dropdown "Semua pengguna" dengan akun staf yang pernah tercatat di log.
+    if(Array.isArray(res.users)){
+      const usersSig = res.users.join('|');
+      if(logUserFilter.dataset.sig !== usersSig){
+        const current = logUserFilter.value;
+        logUserFilter.dataset.sig = usersSig;
+        logUserFilter.innerHTML = '';
+        const all = document.createElement('option');
+        all.value = 'semua'; all.textContent = 'Semua pengguna';
+        logUserFilter.appendChild(all);
+        res.users.forEach(u => {
+          const o = document.createElement('option');
+          o.value = u; o.textContent = u;
+          logUserFilter.appendChild(o);
+        });
+        logUserFilter.value = res.users.includes(current) ? current : 'semua';
+      }
+    }
+
     if(silent && hasChanged && !isFirstSignature){
       showToast('Ada aktivitas baru di log.');
     }
@@ -265,7 +286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     logTableBody.innerHTML = res.data.map(row => `
       <tr>
         <td>${bp2tlFormatDate(row.created_at)}</td>
-        <td>${bp2tlEscapeHtml(row.admin_username)}</td>
+        <td><strong>${bp2tlEscapeHtml(row.admin_username)}</strong></td>
         <td>${bp2tlEscapeHtml(ACTION_LABELS[row.action] || row.action)}</td>
         <td>${bp2tlEscapeHtml(row.deskripsi)}</td>
         <td>${bp2tlEscapeHtml(row.ip_address || '-')}</td>
@@ -274,6 +295,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   logActionFilter.addEventListener('change', renderLog);
+  logUserFilter.addEventListener('change', renderLog);
   logSearchInput.addEventListener('input', () => {
     clearTimeout(logSearchDebounce);
     logSearchDebounce = setTimeout(renderLog, 300);
@@ -289,21 +311,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   let historySearchDebounce = null;
 
   async function renderHistory(){
-    historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="7">Memuat data...</td></tr>`;
+    historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="8">Memuat data...</td></tr>`;
 
     const res = await bp2tlSuperadminHistory({
       search: historySearchInput.value.trim(),
     });
 
     if(!res.success){
-      historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="7">${bp2tlEscapeHtml(res.message || 'Gagal memuat data dari server.')}</td></tr>`;
+      historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="8">${bp2tlEscapeHtml(res.message || 'Gagal memuat data dari server.')}</td></tr>`;
       return;
     }
 
     document.getElementById('historyStatTotal').textContent   = res.stats?.total ?? 0;
 
     if(res.data.length === 0){
-      historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="7">Belum ada pertanyaan yang cocok dengan filter ini.</td></tr>`;
+      historyTableBody.innerHTML = `<tr class="empty-row"><td colspan="8">Belum ada pertanyaan yang cocok dengan filter ini.</td></tr>`;
       return;
     }
 
@@ -314,6 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <td>${bp2tlEscapeHtml(row.kategori)}</td>
         <td>${bp2tlEscapeHtml(row.pertanyaan)}</td>
         <td>${row.jawaban ? bp2tlEscapeHtml(row.jawaban) : '<span style="color:var(--slate-500);">Belum dijawab</span>'}</td>
+        <td>${row.dijawab_oleh ? '<strong>' + bp2tlEscapeHtml(row.dijawab_oleh) + '</strong>' : '<span style="color:var(--slate-500);">-</span>'}</td>
         <td>${row.status === 'dijawab' ? '<span class="status-badge status-dijawab">Dijawab</span>' : '<span class="status-badge status-menunggu">Menunggu</span>'}</td>
         <td>${bp2tlFormatDate(row.tanggal)}</td>
       </tr>

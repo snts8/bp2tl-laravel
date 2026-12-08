@@ -216,8 +216,9 @@ final class SimilarityEngine
      * Cari pertanyaan yang serupa di seluruh basis pengetahuan.
      *
      * @param  array<int,array{code:?string,p:string,j:string,kk:string}>  $entries
-     *         p = pertanyaan, j = jawaban, kk = kata kunci, code = kode tiket (null untuk data latih)
-     * @return array{status:string,skor:float,pertanyaan:?string,jawaban:?string,code:?string,saran:array,saran_detail:array}
+     *         p = pertanyaan, j = jawaban, kk = kata kunci, code = kode tiket (null untuk data latih),
+     *         o = username admin penjawab/pelatih (opsional)
+     * @return array{status:string,skor:float,pertanyaan:?string,jawaban:?string,code:?string,oleh:?string,saran:array,saran_detail:array}
      */
     public function cari(string $teks, array $entries): array
     {
@@ -227,6 +228,7 @@ final class SimilarityEngine
             'pertanyaan'   => null,
             'jawaban'      => null,
             'code'         => null,
+            'oleh'         => null, // username admin yang menjawab/melatih entri ini (bisa null)
             'saran'        => [],
             'saran_detail' => [], // sama dengan 'saran' tapi lengkap dengan jawabannya
         ];
@@ -297,6 +299,7 @@ final class SimilarityEngine
             $hasil['pertanyaan'] = $terbaik['p'];
             $hasil['jawaban']    = $terbaik['j'];
             $hasil['code']       = $terbaik['code'];
+            $hasil['oleh']       = $terbaik['o'] ?? null;
 
             return $hasil;
         }
@@ -313,7 +316,7 @@ final class SimilarityEngine
             }
             $sudah[$teksSaran]       = true;
             $hasil['saran'][]        = $teksSaran;
-            $hasil['saran_detail'][] = ['pertanyaan' => $teksSaran, 'jawaban' => $entries[$i]['j']];
+            $hasil['saran_detail'][] = ['pertanyaan' => $teksSaran, 'jawaban' => $entries[$i]['j'], 'oleh' => $entries[$i]['o'] ?? null];
         }
         $hasil['status'] = 'saran';
 

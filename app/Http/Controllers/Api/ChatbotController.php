@@ -43,6 +43,7 @@ class ChatbotController extends Controller
                 'pertanyaan_terkait' => $cocok['pertanyaan'],
                 'jawaban'            => $cocok['jawaban'],
                 'code'               => $cocok['code'], // null kalau sumbernya data latih chatbot_faq
+                'dijawab_oleh'       => $cocok['oleh'], // username admin; null bila tidak tercatat
                 'saran'              => [],
             ]);
         }

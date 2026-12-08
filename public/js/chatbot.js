@@ -51,7 +51,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if(res.ditemukan){
-      addBotBubble(res.jawaban);
+      const bubble = addBotBubble(res.jawaban);
+      if(res.dijawab_oleh){
+        const by = document.createElement('span');
+        by.className = 'src';
+        by.textContent = 'Dijawab oleh: ' + res.dijawab_oleh;
+        bubble.appendChild(by);
+        scrollToBottom();
+      }
     }else if(Array.isArray(res.saran) && res.saran.length){
       addSuggestions(res.saran);
     }else{

@@ -23,7 +23,7 @@ class ChatbotFaqController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = ChatbotFaq::query()
-            ->select(['id', 'pertanyaan', 'jawaban', 'kata_kunci', 'created_at', 'updated_at']);
+            ->select(['id', 'pertanyaan', 'jawaban', 'kata_kunci', 'dilatih_oleh', 'created_at', 'updated_at']);
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -62,6 +62,7 @@ class ChatbotFaqController extends Controller
             'pertanyaan' => $pertanyaan,
             'jawaban'    => $jawaban,
             'kata_kunci' => $kataKunci !== '' ? $kataKunci : null,
+            'dilatih_oleh' => $request->user('admin')->username,
         ]);
 
         ActivityLogger::log('tambah_faq_chatbot', "Menambahkan data latih chatbot: \"{$pertanyaan}\".", $request->user('admin'));
@@ -90,6 +91,7 @@ class ChatbotFaqController extends Controller
             'pertanyaan' => $pertanyaan,
             'jawaban'    => $jawaban,
             'kata_kunci' => $kataKunci !== '' ? $kataKunci : null,
+            'dilatih_oleh' => $request->user('admin')->username, // admin terakhir yang mengubah
         ]);
 
         ActivityLogger::log('ubah_faq_chatbot', "Memperbarui data latih chatbot: \"{$pertanyaan}\".", $request->user('admin'));

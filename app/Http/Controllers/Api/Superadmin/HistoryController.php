@@ -21,7 +21,7 @@ class HistoryController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = PertanyaanHistory::query()
-            ->select(['code', 'nama', 'kontak', 'kategori', 'pertanyaan', 'status', 'jawaban', 'tanggal', 'tanggal_jawab']);
+            ->select(['code', 'nama', 'kontak', 'kategori', 'pertanyaan', 'status', 'jawaban', 'dijawab_oleh', 'tanggal', 'tanggal_jawab']);
 
         if ($search !== '') {
             $like = '%' . $search . '%';

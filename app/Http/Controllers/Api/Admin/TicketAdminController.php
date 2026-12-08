@@ -26,7 +26,7 @@ class TicketAdminController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = Pertanyaan::query()
-            ->select(['code', 'nama', 'kontak', 'kategori', 'pertanyaan', 'status', 'jawaban', 'tanggal', 'tanggal_jawab']);
+            ->select(['code', 'nama', 'kontak', 'kategori', 'pertanyaan', 'status', 'jawaban', 'dijawab_oleh', 'tanggal', 'tanggal_jawab']);
 
         if ($status === 'menunggu' || $status === 'dijawab') {
             $query->where('status', $status);
@@ -80,10 +80,14 @@ class TicketAdminController extends Controller
             return $this->fail('Kode tiket tidak ditemukan.', 404);
         }
 
-        DB::transaction(function () use ($tiket, $jawaban) {
+        // Nama admin yang SEDANG login -> disimpan di tiket & history, tampil ke publik.
+        $penjawab = $request->user('admin')->username;
+
+        DB::transaction(function () use ($tiket, $jawaban, $penjawab) {
             $tiket->update([
                 'status'        => 'dijawab',
                 'jawaban'       => $jawaban,
+                'dijawab_oleh'  => $penjawab,
                 'tanggal_jawab' => now(),
             ]);
 
@@ -97,6 +101,7 @@ class TicketAdminController extends Controller
                         'pertanyaan'    => $tiket->pertanyaan,
                         'status'        => $tiket->status,
                         'jawaban'       => $tiket->jawaban,
+                        'dijawab_oleh'  => $tiket->dijawab_oleh,
                         'tanggal'       => $tiket->tanggal,
                         'tanggal_jawab' => $tiket->tanggal_jawab,
                     ]
