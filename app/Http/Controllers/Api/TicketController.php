@@ -72,6 +72,7 @@ class TicketController extends Controller
                     'terjawab'           => true,
                     'pertanyaan_terkait' => $cocok['pertanyaan'],
                     'jawaban'            => $cocok['jawaban'],
+                    'dijawab_oleh'       => $cocok['oleh'],
                 ]);
             }
 
@@ -119,7 +120,7 @@ class TicketController extends Controller
 
         $item = Pertanyaan::query()
             ->where('code', $code)
-            ->first(['code', 'nama', 'kategori', 'pertanyaan', 'status', 'jawaban', 'tanggal', 'tanggal_jawab']);
+            ->first(['code', 'nama', 'kategori', 'pertanyaan', 'status', 'jawaban', 'dijawab_oleh', 'tanggal', 'tanggal_jawab']);
 
         if (! $item) {
             return $this->fail('Kode tiket tidak ditemukan. Periksa kembali penulisannya.', 404);
