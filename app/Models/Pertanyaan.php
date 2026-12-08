@@ -20,6 +20,6 @@ class Pertanyaan extends Model
 
     protected $fillable = [
         'code', 'nama', 'kontak', 'kategori', 'pertanyaan',
-        'status', 'jawaban', 'tanggal', 'tanggal_jawab',
+        'status', 'jawaban', 'dijawab_oleh', 'tanggal', 'tanggal_jawab',
     ];
 }
