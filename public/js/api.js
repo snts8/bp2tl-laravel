@@ -108,14 +108,14 @@ function bp2tlChatbotFaqDelete(id){
   return bp2tlApiPost('admin/chatbot-faq', { action:'delete', id });
 }
 
-/* ---------- Admin: impor & ekspor data latih chatbot (CSV) ---------- */
+/* ---------- Admin: impor & ekspor data latih chatbot (Excel/CSV) ---------- */
 function bp2tlChatbotFaqImport(file, duplikat = 'lewati'){
   const fd = new FormData();
   fd.append('file', file);
   fd.append('duplikat', duplikat);
   return bp2tlApiPost('admin/chatbot-faq/import', fd);
 }
-function bp2tlChatbotFaqExport(){ return bp2tlDownload('admin/chatbot-faq/export'); }
+function bp2tlChatbotFaqExport(format = 'xlsx'){ return bp2tlDownload('admin/chatbot-faq/export', { format }); }
 
 /* ---------- Pengaturan teks halaman ---------- */
 function bp2tlSettingsGet(){ return bp2tlApiGet('settings'); }
@@ -156,7 +156,7 @@ async function bp2tlDownload(endpoint, params = {}){
     }
     const blob = await res.blob();
     const m = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
-    return { success:true, blob, filename: m ? m[1] : 'unduhan.csv' };
+    return { success:true, blob, filename: m ? m[1] : 'unduhan' };
   }catch(err){
     console.error('Gagal mengunduh:', err);
     return { success:false, message:'Tidak dapat terhubung ke server. Pastikan server sedang berjalan.' };

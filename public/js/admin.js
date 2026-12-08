@@ -562,20 +562,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     showToast('Data latih chatbot berhasil dihapus.');
   }
 
-   /* ---------- Impor & ekspor data latih chatbot (CSV) ---------- */
+   /* ---------- Impor & ekspor data latih chatbot (Excel / CSV) ---------- */
   const faqExportBtn    = document.getElementById('faqExportBtn');
+  const faqExportCsvBtn = document.getElementById('faqExportCsvBtn');
   const faqImportBtn    = document.getElementById('faqImportBtn');
   const faqImportFile   = document.getElementById('faqImportFile');
   const faqImportDup    = document.getElementById('faqImportDup');
   const faqImportResult = document.getElementById('faqImportResult');
 
-  faqExportBtn.addEventListener('click', async () => {
-    const label = faqExportBtn.textContent;
+  async function exportFaq(btn, format){
+    const label = btn.textContent;
     faqExportBtn.disabled = true;
-    faqExportBtn.textContent = 'Menyiapkan file...';
-    const res = await bp2tlChatbotFaqExport();
+    faqExportCsvBtn.disabled = true;
+    btn.textContent = 'Menyiapkan file...';
+    const res = await bp2tlChatbotFaqExport(format);
     faqExportBtn.disabled = false;
-    faqExportBtn.textContent = label;
+    faqExportCsvBtn.disabled = false;
+    btn.textContent = label;
 
     if(!res.success){
       showToast(res.message || 'Gagal mengekspor data latih.');
@@ -583,7 +586,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     bp2tlSaveBlob(res.blob, res.filename);
     showToast('Data latih chatbot berhasil diekspor.');
-  });
+  }
+
+  faqExportBtn.addEventListener('click', () => exportFaq(faqExportBtn, 'xlsx'));
+  faqExportCsvBtn.addEventListener('click', () => exportFaq(faqExportCsvBtn, 'csv'));
 
   function showFaqImportResult(html, isError){
     faqImportResult.innerHTML = html;
@@ -594,7 +600,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   faqImportBtn.addEventListener('click', async () => {
     const file = faqImportFile.files && faqImportFile.files[0];
     if(!file){
-      showToast('Pilih file CSV terlebih dahulu.');
+      showToast('Pilih file Excel atau CSV terlebih dahulu.');
       return;
     }
     if(faqImportDup.value === 'perbarui' &&

@@ -124,8 +124,8 @@
                 <option value="tambah_faq_chatbot">Tambah Data Latih Chatbot</option>
                 <option value="ubah_faq_chatbot">Ubah Data Latih Chatbot</option>
                 <option value="hapus_faq_chatbot">Hapus Data Latih Chatbot</option>
-                <option value="impor_faq_chatbot">Impor Data Latih Chatbot (CSV)</option>
-                <option value="ekspor_faq_chatbot">Ekspor Data Latih Chatbot (CSV)</option>
+                <option value="impor_faq_chatbot">Impor Data Latih Chatbot</option>
+                <option value="ekspor_faq_chatbot">Ekspor Data Latih Chatbot</option>
                 <option value="hapus_log">Hapus Log Aktivitas</option>
                 <option value="hapus_semua_pertanyaan">Hapus Semua Data Tiket</option>
               </select>

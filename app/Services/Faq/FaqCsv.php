@@ -50,11 +50,35 @@ final class FaqCsv
         fwrite($h, $isi);
         rewind($h);
 
+        $records = (function () use ($h, $pemisah) {
+            while (($rec = fgetcsv($h, null, $pemisah, '"', '')) !== false) {
+                yield $rec;
+            }
+        })();
+
+        try {
+            return $this->dariRecords($records);
+        } finally {
+            fclose($h);
+        }
+    }
+
+    /**
+     * Mengubah daftar baris mentah (dari CSV maupun Excel) menjadi baris data berpeta kolom.
+     * Baris pertama yang tidak kosong dianggap baris nama kolom. Nomor baris = urutan baris di file.
+     *
+     * @param iterable<int,array<int,?string>> $records
+     * @return array{punya_kata_kunci: bool, baris: list<array{no:int, pertanyaan:string, jawaban:string, kata_kunci?:string}>}
+     *
+     * @throws InvalidArgumentException bila file kosong atau kolom wajib tidak ada.
+     */
+    public function dariRecords(iterable $records): array
+    {
         $peta  = null;
         $baris = [];
         $no    = 0;
 
-        while (($rec = fgetcsv($h, null, $pemisah, '"', '')) !== false) {
+        foreach ($records as $rec) {
             $no++;
 
             if ($this->kosong($rec)) {
@@ -76,7 +100,6 @@ final class FaqCsv
             }
             $baris[] = $row;
         }
-        fclose($h);
 
         if ($peta === null) {
             throw new InvalidArgumentException('File kosong. Isi file minimal berupa baris nama kolom dan satu baris data.');

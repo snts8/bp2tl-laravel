@@ -9,9 +9,10 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Services\Faq\FaqCsv;
+use App\Services\Faq\FaqXlsx;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Data latih chatbot (chatbot_faq.php). Terpisah dari tiket masyarakat.
@@ -51,17 +52,32 @@ class ChatbotFaqController extends Controller
         };
     }
 
-        /** GET /api/admin/chatbot-faq/export — seluruh data latih sebagai CSV. */
-    public function export(Request $request, FaqCsv $csv): StreamedResponse
+    /**
+     * GET /api/admin/chatbot-faq/export?format=xlsx|csv — seluruh data latih.
+     * Bawaan: Excel (.xlsx) yang sudah rapi (kolom terpisah, teks membungkus, judul tebal).
+     * CSV tetap tersedia untuk kebutuhan lain.
+     */
+    public function export(Request $request, FaqCsv $csv, FaqXlsx $xlsx): Response
     {
-        $pemisah = (string) config('bp2tl.csv_delimiter', ';');
-        $nama    = 'data-latih-chatbot-' . now()->format('Ymd-His') . '.csv';
+        $format = strtolower((string) $request->query('format', 'xlsx'));
+        $format = in_array($format, ['xlsx', 'csv'], true) ? $format : 'xlsx';
+        $nama   = 'data-latih-chatbot-' . now()->format('Ymd-His') . '.' . $format;
 
         ActivityLogger::log(
             'ekspor_faq_chatbot',
-            'Mengekspor ' . ChatbotFaq::count() . ' data latih chatbot ke CSV.',
+            'Mengekspor ' . ChatbotFaq::count() . ' data latih chatbot ke ' . strtoupper($format) . '.',
             $request->user('admin')
         );
+
+        if ($format === 'xlsx') {
+            $path = $xlsx->buatFile($this->barisEkspor());
+
+            return response()->download($path, $nama, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend(true);
+        }
+
+        $pemisah = (string) config('bp2tl.csv_delimiter', ';');
 
         return response()->streamDownload(function () use ($csv, $pemisah) {
             $out = fopen('php://output', 'w');
@@ -74,17 +90,17 @@ class ChatbotFaqController extends Controller
      * POST /api/admin/chatbot-faq/import  (multipart: file, duplikat = lewati|perbarui)
      * Baris valid disimpan dalam satu transaksi; baris bermasalah dilaporkan dengan nomor barisnya.
      */
-    public function import(Request $request, FaqCsv $csv): JsonResponse
+    public function import(Request $request, FaqCsv $csv, FaqXlsx $xlsx): JsonResponse
     {
         $request->validate([
-            'file'     => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'file'     => ['required', 'file', 'max:2048', 'extensions:csv,txt,xlsx'],
             'duplikat' => ['nullable', 'in:lewati,perbarui'],
         ], [
-            'file.required' => 'Pilih file CSV terlebih dahulu.',
+            'file.required' => 'Pilih file Excel atau CSV terlebih dahulu.',
             'file.file'     => 'File tidak valid.',
             'file.uploaded' => 'File gagal diunggah. Periksa ukuran file (maksimal 2 MB).',
             'file.max'      => 'Ukuran file maksimal 2 MB.',
-            'file.mimes'    => 'File harus berformat CSV (.csv).',
+            'file.extensions' => 'File harus berformat Excel (.xlsx) atau CSV (.csv).',
             'duplikat.in'   => 'Pilihan penanganan duplikat tidak dikenali.',
         ]);
 
@@ -92,8 +108,14 @@ class ChatbotFaqController extends Controller
         $user = $request->user('admin');
 
         try {
-            $isi   = file_get_contents($request->file('file')->getRealPath());
-            $hasil = $csv->parse($isi === false ? '' : $isi);
+            $path = $request->file('file')->getRealPath();
+            $isi  = file_get_contents($path);
+            $isi  = $isi === false ? '' : $isi;
+
+            // File .xlsx adalah arsip zip (diawali "PK"); selain itu dianggap CSV.
+            $hasil = str_starts_with($isi, "PK\x03\x04")
+                ? $csv->dariRecords($xlsx->baca($path))
+                : $csv->parse($isi);
         } catch (InvalidArgumentException $e) {
             return $this->fail($e->getMessage(), 400);
         }
@@ -179,7 +201,7 @@ class ChatbotFaqController extends Controller
 
         ActivityLogger::log(
             'impor_faq_chatbot',
-            "Impor CSV data latih chatbot: {$tambah} ditambahkan, {$diubah} diperbarui, {$lewati} dilewati, {$gagal} baris gagal.",
+            "Impor data latih chatbot: {$tambah} ditambahkan, {$diubah} diperbarui, {$lewati} dilewati, {$gagal} baris gagal.",
             $user
         );
 

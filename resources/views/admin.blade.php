@@ -143,18 +143,19 @@
           </form>
 
                     <div class="settings-group faq-io" id="faqIoCard">
-            <h3>Impor &amp; Ekspor Data Latih (CSV)</h3>
+            <h3>Impor &amp; Ekspor Data Latih (Excel / CSV)</h3>
             <div class="field">
               <label>Ekspor</label>
               <div class="faq-io-actions">
-                <button type="button" class="btn btn-ghost" id="faqExportBtn">Ekspor semua ke CSV</button>
+                <button type="button" class="btn btn-ghost" id="faqExportBtn">Ekspor semua ke Excel (.xlsx)</button>
+                <button type="button" class="btn btn-ghost" id="faqExportCsvBtn">Ekspor CSV</button>
               </div>
-              <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, dan <strong>kata_kunci</strong>. File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
+              <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, dan <strong>kata_kunci</strong>. Format Excel langsung tampil rapi (kolom terpisah, jawaban panjang membungkus). File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
             </div>
             <div class="field">
-              <label for="faqImportFile">Impor dari file CSV</label>
-              <input type="file" id="faqImportFile" accept=".csv,text/csv">
-              <span class="hint">Baris pertama harus berisi nama kolom: <strong>pertanyaan</strong> dan <strong>jawaban</strong> (wajib), <strong>kata_kunci</strong> (opsional). Pemisah <code>;</code> atau <code>,</code> dikenali otomatis. Maksimal 2 MB / 2000 baris per impor.</span>
+              <label for="faqImportFile">Impor dari file Excel atau CSV</label>
+              <input type="file" id="faqImportFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+              <span class="hint">Baris pertama harus berisi nama kolom: <strong>pertanyaan</strong> dan <strong>jawaban</strong> (wajib), <strong>kata_kunci</strong> (opsional). Untuk file Excel, data dibaca dari lembar pertama; untuk CSV, pemisah <code>;</code> atau <code>,</code> dikenali otomatis. Maksimal 2 MB / 2000 baris per impor.</span>
             </div>
             <div class="field">
               <label for="faqImportDup">Jika pertanyaan sudah ada di chatbot</label>
