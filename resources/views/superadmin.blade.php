@@ -127,6 +127,9 @@
                 <option value="hapus_log">Hapus Log Aktivitas</option>
                 <option value="hapus_semua_pertanyaan">Hapus Semua Data Tiket</option>
               </select>
+              <select id="logUserFilter" aria-label="Filter pengguna">
+                <option value="semua">Semua pengguna</option>
+              </select>
               <input type="text" id="logSearchInput" placeholder="Cari nama pengguna atau deskripsi aktivitas...">
               <button type="button" class="btn btn-ghost btn-sm" id="logRefreshBtn">Muat Ulang</button>
             </div>
@@ -177,6 +180,7 @@
                   <th>Kategori</th>
                   <th>Pertanyaan</th>
                   <th>Jawaban</th>
+                  <th>Dijawab oleh</th>
                   <th>Status</th>
                   <th>Tanggal</th>
                 </tr>
