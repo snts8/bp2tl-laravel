@@ -238,6 +238,12 @@ document.addEventListener('DOMContentLoaded', () => {
     ticketResult.scrollIntoView({ behavior:'smooth', block:'nearest' });
   });
 
+  /* Baris "Dijawab oleh <nama admin>" (dikosongkan bila penjawab tidak tercatat, mis. data lama) */
+  function byLine(name){
+    if(!name) return '';
+    return `<div class="answered-by" style="margin-top:8px; font-size:12.5px; color:var(--slate-500);">Dijawab oleh <strong>${bp2tlEscapeHtml(name)}</strong></div>`;
+  }
+
   function renderTicket(container, code, jenis){
     container.innerHTML = `
       <div class="ticket" role="status">
@@ -268,6 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <details class="similar-item">
               <summary>${bp2tlEscapeHtml(it.pertanyaan || '')}</summary>
               <div class="answered-a">${bp2tlEscapeHtml(it.jawaban || '')}</div>
+              ${byLine(it.oleh)}
             </details>
           `).join('')}
         </div>
@@ -300,6 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p class="answered-lead">Pertanyaan Anda mirip dengan pertanyaan yang sudah terjawab, jadi tidak perlu membuat tiket baru.</p>
         <div class="answered-q"><span class="label">Pertanyaan terkait</span>${bp2tlEscapeHtml(res.pertanyaan_terkait || '')}</div>
         <div class="answered-a">${bp2tlEscapeHtml(res.jawaban || '')}</div>
+        ${byLine(res.dijawab_oleh)}
         <div class="answered-actions">
           <button type="button" class="btn btn-ghost btn-sm" data-force-ask>${forceLabel}</button>
         </div>
@@ -438,7 +446,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const answerHtml = item.status === 'dijawab'
       ? `<div class="answer-box">
-          <div class="who">Jawaban admin BP2TL &middot; ${bp2tlFormatDate(item.tanggal_jawab)}</div>
+          <div class="who">${item.dijawab_oleh ? 'Dijawab oleh <strong>' + bp2tlEscapeHtml(item.dijawab_oleh) + '</strong>' : 'Jawaban admin BP2TL'} &middot; ${bp2tlFormatDate(item.tanggal_jawab)}</div>
           <p style="margin:0;">${bp2tlEscapeHtml(item.jawaban)}</p>
         </div>`
       : `<div class="notice notice-info">Pertanyaan Anda sedang diproses oleh admin. Silakan cek kembali secara berkala.</div>`;
