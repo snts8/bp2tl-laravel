@@ -147,8 +147,7 @@
             <div class="field">
               <label>Ekspor</label>
               <div class="faq-io-actions">
-                <button type="button" class="btn btn-ghost" id="faqExportBtn">Ekspor semua ke Excel (.xlsx)</button>
-                <button type="button" class="btn btn-ghost" id="faqExportCsvBtn">Ekspor CSV</button>
+                <button type="button" class="btn btn-primary" id="faqExportBtn">Ekspor semua ke Excel (.xlsx)</button>
               </div>
               <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, dan <strong>kata_kunci</strong>. Format Excel langsung tampil rapi (kolom terpisah, jawaban panjang membungkus). File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
             </div>

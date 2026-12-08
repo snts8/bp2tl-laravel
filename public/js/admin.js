@@ -564,7 +564,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
    /* ---------- Impor & ekspor data latih chatbot (Excel / CSV) ---------- */
   const faqExportBtn    = document.getElementById('faqExportBtn');
-  const faqExportCsvBtn = document.getElementById('faqExportCsvBtn');
   const faqImportBtn    = document.getElementById('faqImportBtn');
   const faqImportFile   = document.getElementById('faqImportFile');
   const faqImportDup    = document.getElementById('faqImportDup');
@@ -572,12 +571,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function exportFaq(btn, format){
     const label = btn.textContent;
-    faqExportBtn.disabled = true;
-    faqExportCsvBtn.disabled = true;
+    btn.disabled = true;
     btn.textContent = 'Menyiapkan file...';
     const res = await bp2tlChatbotFaqExport(format);
-    faqExportBtn.disabled = false;
-    faqExportCsvBtn.disabled = false;
+    btn.disabled = false;
     btn.textContent = label;
 
     if(!res.success){
@@ -589,7 +586,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   faqExportBtn.addEventListener('click', () => exportFaq(faqExportBtn, 'xlsx'));
-  faqExportCsvBtn.addEventListener('click', () => exportFaq(faqExportCsvBtn, 'csv'));
 
   function showFaqImportResult(html, isError){
     faqImportResult.innerHTML = html;
