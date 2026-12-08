@@ -989,3 +989,16 @@ table.qtable.faq-table{table-layout:fixed; min-width:0; width:100%;}
   .site-header .brand .logo-group img{height:30px;}
   .tab-btn{font-size:13.5px;}
 }
+
+/* ---------- Impor & ekspor data latih chatbot ---------- */
+.faq-io{margin-top:20px;}
+.faq-io .faq-io-actions{display:flex; gap:10px; flex-wrap:wrap;}
+.faq-io input[type="file"]{padding:10px 12px;}
+.faq-io-result{
+  margin-top:16px; padding:14px 16px; border-radius:6px; font-size:14px; line-height:1.5;
+  border:1px solid var(--green-600); background:var(--green-100); color:var(--ink-900);
+}
+.faq-io-result.is-error{border-color:var(--amber-600); background:var(--amber-100);}
+.faq-io-result ul{margin:8px 0 0 18px; padding:0;}
+:root[data-theme="dark"] .faq-io-result{background:rgba(31,138,95,.15); color:inherit;}
+:root[data-theme="dark"] .faq-io-result.is-error{background:rgba(201,127,14,.18);}

@@ -48,9 +48,14 @@ async function bp2tlRequest(method, url, body, canRetry = true){
     const options = { method, headers, credentials:'same-origin' };
     if(method !== 'GET'){
       const meta = bp2tlCsrfMeta();
-      headers['Content-Type'] = 'application/json';
-      headers['X-CSRF-TOKEN'] = meta ? meta.getAttribute('content') : '';
-      options.body = JSON.stringify(body ?? {});
+            headers['X-CSRF-TOKEN'] = meta ? meta.getAttribute('content') : '';
+      if(body instanceof FormData){
+        // Unggah file: biarkan browser mengisi Content-Type (multipart + boundary).
+        options.body = body;
+      }else{
+        headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body ?? {});
+      }
     }
     const res = await fetch(url, options);
     if(res.status === 419 && canRetry && await bp2tlRefreshCsrf()){
@@ -103,6 +108,15 @@ function bp2tlChatbotFaqDelete(id){
   return bp2tlApiPost('admin/chatbot-faq', { action:'delete', id });
 }
 
+/* ---------- Admin: impor & ekspor data latih chatbot (CSV) ---------- */
+function bp2tlChatbotFaqImport(file, duplikat = 'lewati'){
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('duplikat', duplikat);
+  return bp2tlApiPost('admin/chatbot-faq/import', fd);
+}
+function bp2tlChatbotFaqExport(){ return bp2tlDownload('admin/chatbot-faq/export'); }
+
 /* ---------- Pengaturan teks halaman ---------- */
 function bp2tlSettingsGet(){ return bp2tlApiGet('settings'); }
 function bp2tlSettingsSave(data){ return bp2tlApiPost('admin/settings', data); }
@@ -122,6 +136,43 @@ function bp2tlAccountDelete(id){
 }
 function bp2tlResetLog(){ return bp2tlApiPost('superadmin/reset', { action:'hapus_log' }); }
 function bp2tlResetPertanyaan(){ return bp2tlApiPost('superadmin/reset', { action:'hapus_pertanyaan' }); }
+
+/* ---------- Unduh file ---------- */
+async function bp2tlDownload(endpoint, params = {}){
+  try{
+    const qs = new URLSearchParams({ ...params, realm: bp2tlRealm() }).toString();
+    const res = await fetch(`${BP2TL_API_BASE}/${endpoint}?${qs}`, {
+      credentials:'same-origin',
+      headers:{ 'X-Requested-With':'XMLHttpRequest' }
+    });
+    const type = res.headers.get('Content-Type') || '';
+    if(!res.ok || type.includes('application/json')){
+      let message = 'Gagal mengunduh file.';
+      try{
+        const json = await res.json();
+        if(json && json.message) message = json.message;
+      }catch(e){ /* abaikan */ }
+      return { success:false, message };
+    }
+    const blob = await res.blob();
+    const m = /filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition') || '');
+    return { success:true, blob, filename: m ? m[1] : 'unduhan.csv' };
+  }catch(err){
+    console.error('Gagal mengunduh:', err);
+    return { success:false, message:'Tidak dapat terhubung ke server. Pastikan server sedang berjalan.' };
+  }
+}
+
+function bp2tlSaveBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /* ---------- Util ---------- */
 function bp2tlFormatDate(mysqlDateTime){

@@ -20,5 +20,7 @@ return [
         'chatbot' => (int) env('BP2TL_THROTTLE_CHATBOT', 40),  // per IP
         'lacak'   => (int) env('BP2TL_THROTTLE_LACAK', 30),    // per IP
     ],
+    'csv_delimiter'        => env('BP2TL_CSV_DELIMITER', ';'),
+    'faq_impor_maks_baris' => (int) env('BP2TL_FAQ_IMPOR_MAKS_BARIS', 2000),
 
 ];

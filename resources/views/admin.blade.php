@@ -142,6 +142,31 @@
             <button type="submit" class="btn btn-primary" id="faqSubmitBtn">Tambah ke Chatbot</button>
           </form>
 
+                    <div class="settings-group faq-io" id="faqIoCard">
+            <h3>Impor &amp; Ekspor Data Latih (CSV)</h3>
+            <div class="field">
+              <label>Ekspor</label>
+              <div class="faq-io-actions">
+                <button type="button" class="btn btn-ghost" id="faqExportBtn">Ekspor semua ke CSV</button>
+              </div>
+              <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, dan <strong>kata_kunci</strong>. File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
+            </div>
+            <div class="field">
+              <label for="faqImportFile">Impor dari file CSV</label>
+              <input type="file" id="faqImportFile" accept=".csv,text/csv">
+              <span class="hint">Baris pertama harus berisi nama kolom: <strong>pertanyaan</strong> dan <strong>jawaban</strong> (wajib), <strong>kata_kunci</strong> (opsional). Pemisah <code>;</code> atau <code>,</code> dikenali otomatis. Maksimal 2 MB / 2000 baris per impor.</span>
+            </div>
+            <div class="field">
+              <label for="faqImportDup">Jika pertanyaan sudah ada di chatbot</label>
+              <select id="faqImportDup">
+                <option value="lewati">Lewati (data yang sudah ada tidak diubah)</option>
+                <option value="perbarui">Perbarui jawaban &amp; kata kunci dengan isi file</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" id="faqImportBtn">Impor ke Chatbot</button>
+            <div class="faq-io-result" id="faqImportResult" role="status" style="display:none;"></div>
+          </div>
+
           <div class="admin-toolbar" style="margin-top:28px;">
             <div class="filters">
               <input type="text" id="faqSearchInput" placeholder="Cari pertanyaan, jawaban, atau kata kunci...">

@@ -562,6 +562,72 @@ document.addEventListener('DOMContentLoaded', async () => {
     showToast('Data latih chatbot berhasil dihapus.');
   }
 
+   /* ---------- Impor & ekspor data latih chatbot (CSV) ---------- */
+  const faqExportBtn    = document.getElementById('faqExportBtn');
+  const faqImportBtn    = document.getElementById('faqImportBtn');
+  const faqImportFile   = document.getElementById('faqImportFile');
+  const faqImportDup    = document.getElementById('faqImportDup');
+  const faqImportResult = document.getElementById('faqImportResult');
+
+  faqExportBtn.addEventListener('click', async () => {
+    const label = faqExportBtn.textContent;
+    faqExportBtn.disabled = true;
+    faqExportBtn.textContent = 'Menyiapkan file...';
+    const res = await bp2tlChatbotFaqExport();
+    faqExportBtn.disabled = false;
+    faqExportBtn.textContent = label;
+
+    if(!res.success){
+      showToast(res.message || 'Gagal mengekspor data latih.');
+      return;
+    }
+    bp2tlSaveBlob(res.blob, res.filename);
+    showToast('Data latih chatbot berhasil diekspor.');
+  });
+
+  function showFaqImportResult(html, isError){
+    faqImportResult.innerHTML = html;
+    faqImportResult.classList.toggle('is-error', !!isError);
+    faqImportResult.style.display = 'block';
+  }
+
+  faqImportBtn.addEventListener('click', async () => {
+    const file = faqImportFile.files && faqImportFile.files[0];
+    if(!file){
+      showToast('Pilih file CSV terlebih dahulu.');
+      return;
+    }
+    if(faqImportDup.value === 'perbarui' &&
+       !window.confirm('Jawaban (dan kata kunci) entri yang pertanyaannya sama akan ditimpa dengan isi file. Lanjutkan?')){
+      return;
+    }
+
+    const label = faqImportBtn.textContent;
+    faqImportBtn.disabled = true;
+    faqImportBtn.textContent = 'Mengimpor...';
+    const res = await bp2tlChatbotFaqImport(file, faqImportDup.value);
+    faqImportBtn.disabled = false;
+    faqImportBtn.textContent = label;
+
+    if(!res.success){
+      showFaqImportResult(bp2tlEscapeHtml(res.message || 'Gagal mengimpor file.'), true);
+      showToast(res.message || 'Gagal mengimpor file.');
+      return;
+    }
+
+    let html = `<strong>Impor selesai.</strong> ${res.ditambah} ditambahkan, ${res.diperbarui} diperbarui, ` +
+               `${res.dilewati} dilewati (sudah ada / kembar di file), ${res.gagal} baris gagal.`;
+    if(res.gagal > 0 && Array.isArray(res.galat)){
+      html += '<ul>' + res.galat.map(g => `<li>Baris ${g.baris}: ${bp2tlEscapeHtml(g.pesan)}</li>`).join('') + '</ul>';
+      if(res.galat_dipotong) html += '<p class="hint">Hanya 20 galat pertama yang ditampilkan.</p>';
+    }
+    showFaqImportResult(html, res.gagal > 0);
+
+    faqImportFile.value = '';
+    renderFaqTable();
+    showToast(`Impor selesai: ${res.ditambah} ditambahkan, ${res.diperbarui} diperbarui.`);
+  });
+ 
   /* ---------- Pengaturan: muat & simpan teks halaman ---------- */
   const settingsForm = document.getElementById('settingsForm');
   const settingsSubmitBtn = document.getElementById('settingsSubmitBtn');

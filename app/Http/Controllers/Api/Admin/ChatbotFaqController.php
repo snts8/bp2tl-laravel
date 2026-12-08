@@ -8,6 +8,10 @@ use App\Models\ChatbotFaq;
 use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Services\Faq\FaqCsv;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Data latih chatbot (chatbot_faq.php). Terpisah dari tiket masyarakat.
@@ -47,6 +51,187 @@ class ChatbotFaqController extends Controller
         };
     }
 
+        /** GET /api/admin/chatbot-faq/export — seluruh data latih sebagai CSV. */
+    public function export(Request $request, FaqCsv $csv): StreamedResponse
+    {
+        $pemisah = (string) config('bp2tl.csv_delimiter', ';');
+        $nama    = 'data-latih-chatbot-' . now()->format('Ymd-His') . '.csv';
+
+        ActivityLogger::log(
+            'ekspor_faq_chatbot',
+            'Mengekspor ' . ChatbotFaq::count() . ' data latih chatbot ke CSV.',
+            $request->user('admin')
+        );
+
+        return response()->streamDownload(function () use ($csv, $pemisah) {
+            $out = fopen('php://output', 'w');
+            $csv->tulis($out, $this->barisEkspor(), $pemisah);
+            fclose($out);
+        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * POST /api/admin/chatbot-faq/import  (multipart: file, duplikat = lewati|perbarui)
+     * Baris valid disimpan dalam satu transaksi; baris bermasalah dilaporkan dengan nomor barisnya.
+     */
+    public function import(Request $request, FaqCsv $csv): JsonResponse
+    {
+        $request->validate([
+            'file'     => ['required', 'file', 'max:2048', 'mimes:csv,txt'],
+            'duplikat' => ['nullable', 'in:lewati,perbarui'],
+        ], [
+            'file.required' => 'Pilih file CSV terlebih dahulu.',
+            'file.file'     => 'File tidak valid.',
+            'file.uploaded' => 'File gagal diunggah. Periksa ukuran file (maksimal 2 MB).',
+            'file.max'      => 'Ukuran file maksimal 2 MB.',
+            'file.mimes'    => 'File harus berformat CSV (.csv).',
+            'duplikat.in'   => 'Pilihan penanganan duplikat tidak dikenali.',
+        ]);
+
+        $mode = (string) $request->input('duplikat', 'lewati');
+        $user = $request->user('admin');
+
+        try {
+            $isi   = file_get_contents($request->file('file')->getRealPath());
+            $hasil = $csv->parse($isi === false ? '' : $isi);
+        } catch (InvalidArgumentException $e) {
+            return $this->fail($e->getMessage(), 400);
+        }
+
+        $maks = (int) config('bp2tl.faq_impor_maks_baris', 2000);
+        if (count($hasil['baris']) === 0) {
+            return $this->fail('File tidak berisi baris data di bawah nama kolom.', 400);
+        }
+        if (count($hasil['baris']) > $maks) {
+            return $this->fail("File berisi " . count($hasil['baris']) . " baris; batas sekali impor adalah {$maks} baris. Pecah file menjadi beberapa bagian.", 400);
+        }
+
+        // kunci pertanyaan -> id (entri tertua bila ada beberapa yang kembar)
+        $ada = [];
+        foreach (ChatbotFaq::query()->toBase()->orderBy('id')->get(['id', 'pertanyaan']) as $r) {
+            $ada[FaqCsv::kunci((string) $r->pertanyaan)] ??= (int) $r->id;
+        }
+
+        $baru = [];
+        $ubah = [];
+        $galat = [];
+        $lewati = 0;
+        $dalamFile = [];
+
+        foreach ($hasil['baris'] as $r) {
+            if ($pesan = $this->cekBaris($r)) {
+                $galat[] = ['baris' => $r['no'], 'pesan' => $pesan];
+                continue;
+            }
+
+            $kunci = FaqCsv::kunci($r['pertanyaan']);
+
+            if (isset($dalamFile[$kunci])) {
+                $lewati++;
+                continue;
+            }
+            $dalamFile[$kunci] = true;
+
+            if (isset($ada[$kunci])) {
+                if ($mode === 'perbarui') {
+                    $ubah[$ada[$kunci]] = $r;
+                } else {
+                    $lewati++;
+                }
+                continue;
+            }
+
+            $baru[] = $r;
+        }
+
+        $waktu    = now()->format('Y-m-d H:i:s');
+        $penjawab = $user->username;
+        $punyaKk  = $hasil['punya_kata_kunci'];
+
+        DB::transaction(function () use ($baru, $ubah, $waktu, $penjawab, $punyaKk) {
+            foreach (array_chunk($baru, 200) as $kelompok) {
+                ChatbotFaq::query()->insert(array_map(fn (array $r) => [
+                    'pertanyaan'   => $r['pertanyaan'],
+                    'jawaban'      => $r['jawaban'],
+                    'kata_kunci'   => ($r['kata_kunci'] ?? '') !== '' ? $r['kata_kunci'] : null,
+                    'dilatih_oleh' => $penjawab,
+                    'created_at'   => $waktu,
+                    'updated_at'   => $waktu,
+                ], $kelompok));
+            }
+
+            foreach ($ubah as $id => $r) {
+                $data = [
+                    'jawaban'      => $r['jawaban'],
+                    'dilatih_oleh' => $penjawab,
+                    'updated_at'   => $waktu,
+                ];
+                if ($punyaKk) {
+                    $data['kata_kunci'] = ($r['kata_kunci'] ?? '') !== '' ? $r['kata_kunci'] : null;
+                }
+                ChatbotFaq::query()->whereKey($id)->update($data);
+            }
+        });
+
+        $tambah = count($baru);
+        $diubah = count($ubah);
+        $gagal  = count($galat);
+
+        ActivityLogger::log(
+            'impor_faq_chatbot',
+            "Impor CSV data latih chatbot: {$tambah} ditambahkan, {$diubah} diperbarui, {$lewati} dilewati, {$gagal} baris gagal.",
+            $user
+        );
+
+        return $this->ok([
+            'ditambah'       => $tambah,
+            'diperbarui'     => $diubah,
+            'dilewati'       => $lewati,
+            'gagal'          => $gagal,
+            'galat'          => array_slice($galat, 0, 20),
+            'galat_dipotong' => $gagal > 20,
+        ]);
+    }
+
+    /** @return \Generator<int,array{pertanyaan:?string,jawaban:?string,kata_kunci:?string}> */
+    private function barisEkspor(): \Generator
+    {
+        $cursor = ChatbotFaq::query()->toBase()
+            ->select(['pertanyaan', 'jawaban', 'kata_kunci'])
+            ->orderBy('id')
+            ->cursor();
+
+        foreach ($cursor as $r) {
+            yield [
+                'pertanyaan' => $r->pertanyaan,
+                'jawaban'    => $r->jawaban,
+                'kata_kunci' => $r->kata_kunci,
+            ];
+        }
+    }
+
+    /** Pesan galat untuk satu baris CSV, atau null bila valid. */
+    private function cekBaris(array $r): ?string
+    {
+        if ($r['pertanyaan'] === '') {
+            return 'Pertanyaan kosong.';
+        }
+        if ($r['jawaban'] === '') {
+            return 'Jawaban kosong.';
+        }
+        if (mb_strlen($r['pertanyaan']) > 500) {
+            return 'Pertanyaan melebihi 500 karakter.';
+        }
+        if (isset($r['kata_kunci']) && mb_strlen($r['kata_kunci']) > 255) {
+            return 'Kata kunci melebihi 255 karakter.';
+        }
+        if (strlen($r['jawaban']) > 60000) {
+            return 'Jawaban terlalu panjang.';
+        }
+
+        return null;
+    }
+    
     private function create(Request $request): JsonResponse
     {
         [$pertanyaan, $jawaban, $kataKunci] = $this->fields($request);

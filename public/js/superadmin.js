@@ -209,6 +209,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     tambah_faq_chatbot: 'Tambah Data Latih Chatbot',
     ubah_faq_chatbot: 'Ubah Data Latih Chatbot',
     hapus_faq_chatbot: 'Hapus Data Latih Chatbot',
+    impor_faq_chatbot: 'Impor Data Latih Chatbot (CSV)',
+    ekspor_faq_chatbot: 'Ekspor Data Latih Chatbot (CSV)',
     hapus_log: 'Hapus Log Aktivitas',
     hapus_semua_pertanyaan: 'Hapus Semua Data Tiket',
   };

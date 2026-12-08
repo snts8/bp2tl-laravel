@@ -55,7 +55,9 @@ Route::prefix('api')->group(function () {
         Route::post('hapus', [TicketAdminController::class, 'hapus']);                           // hapus.php
         Route::post('settings', [SettingsController::class, 'save']);                            // settings_save.php
         Route::get('chatbot-faq', [ChatbotFaqController::class, 'index']);                       // chatbot_faq.php (GET)
-        Route::post('chatbot-faq', [ChatbotFaqController::class, 'handle']);                     // chatbot_faq.php (POST)
+        Route::post('chatbot-faq', [ChatbotFaqController::class, 'handle']);      
+        Route::get('chatbot-faq/export', [ChatbotFaqController::class, 'export']);
+        Route::post('chatbot-faq/import', [ChatbotFaqController::class, 'import']);               // chatbot_faq.php (POST)
     });
 
     // ---- Super Admin ----
