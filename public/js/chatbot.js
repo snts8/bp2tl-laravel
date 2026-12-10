@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const typingEl = addTyping();
       setTimeout(() => {
         typingEl.remove();
-        addBotBubble('Halo sobat BP2TL! Saya chat bot BP2TL. Tanyakan seputar BP2TL atau layanan lainnya. saya akan menjawab sesuai dengan pertanyaanmu.');
+        addBotBubble('Halo, sobat BP2TL! Saya Taro, asisten virtual BP2TL Jakarta. Tanyakan apa saja seputar layanan BP2TL, nanti saya bantu jawab sesuai data yang ada. Kalau belum ada jawabannya, Anda bisa mengajukan pertanyaan lewat tab "Ajukan Pertanyaan".');
       }, 700);
     }
   }

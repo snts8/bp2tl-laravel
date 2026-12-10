@@ -312,23 +312,19 @@
 
 <!-- ================= CHATBOT FLOATING ================= -->
 <button type="button" class="chatbot-fab" id="chatbotFab" aria-label="Buka asisten tanya jawab" aria-expanded="false" aria-controls="chatbotPanel">
-  <span class="chatbot-ring" aria-hidden="true">
-    <svg viewBox="0 0 120 120" focusable="false">
-      <defs><path id="chatbotRingPath" d="M60,60 m-49,0 a49,49 0 1,1 98,0 a49,49 0 1,1 -98,0"/></defs>
-      <circle cx="60" cy="60" r="49" fill="none" stroke="#0A2A43" stroke-width="22"/>
-      <circle cx="60" cy="60" r="59.25" fill="none" stroke="#F5A623" stroke-width="1.5"/>
-      <text font-family="Poppins, sans-serif" font-size="11.5" font-weight="700" fill="#fff" dy="4">
-        <textPath href="#chatbotRingPath" textLength="302" lengthAdjust="spacing">CHATBOT &#8226; CHATBOT &#8226; </textPath>
-      </text>
-    </svg>
+  <img class="chatbot-mascot" src="{{ asset('img/maskot-taro.png') }}" alt="" width="204" height="360" decoding="async">
+  <span class="chatbot-badge" aria-hidden="true">
+    <svg class="icon-chat" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+    <svg class="icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg>
   </span>
-  <svg class="icon-chat" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
-  <svg class="icon-close" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
 </button>
 
 <div class="chatbot-panel" id="chatbotPanel">
   <div class="chatbot-head">
-    <span class="dot" aria-hidden="true"></span>
+    <span class="chatbot-avatar" aria-hidden="true">
+      <img src="{{ asset('img/maskot-taro-avatar.png') }}" alt="" width="160" height="160">
+      <span class="dot"></span>
+    </span>
     <div>
       <strong>Chatbot BP2TL</strong>
       <span>Jawaban diambil dari database layanan</span>
