@@ -1,0 +1,119 @@
+/* =========================================================
+   Maskot BP2TL (Taro) pada widget chatbot.
+   Dimuat SETELAH style.css (lihat index.blade.php) agar menimpa
+   gaya tombol chatbot lama. Jangan dimuat sebelum style.css.
+   ========================================================= */
+
+/* ---------- Chatbot: maskot BP2TL (Taro) menggantikan logo "CHATBOT" ---------- */
+.chatbot-fab{
+  width:auto; height:auto; padding:0; border:0; border-radius:0;
+  background:transparent; box-shadow:none;
+  right:22px; bottom:16px; display:block;
+}
+.chatbot-fab::before{content:none;}               /* cincin denyut lama dimatikan */
+.chatbot-fab:focus-visible{outline:3px solid var(--gold-500); outline-offset:4px; border-radius:14px;}
+.chatbot-mascot{
+  display:block; width:76px; height:auto;
+  filter:drop-shadow(0 8px 10px rgba(10,42,67,.35));
+  transform-origin:50% 100%;
+  animation:maskot-idle 4s ease-in-out infinite;
+  pointer-events:none; user-select:none; -webkit-user-drag:none;
+}
+.chatbot-fab.open .chatbot-mascot{animation:none;}
+@keyframes maskot-idle{0%,100%{transform:translateY(0);} 50%{transform:translateY(-4px);}}
+
+/* lencana kecil di pojok maskot: ikon chat (tertutup) / silang (terbuka) */
+.chatbot-badge{
+  position:absolute; top:2px; right:-12px; width:32px; height:32px; border-radius:50%;
+  background:var(--gold-500); color:var(--navy-900);
+  border:2px solid var(--white); box-shadow:0 4px 10px rgba(10,42,67,.3);
+  display:flex; align-items:center; justify-content:center;
+}
+.chatbot-fab:not(.seen):not(.open) .chatbot-badge::after{
+  content:""; position:absolute; inset:-3px; border-radius:50%;
+  border:2px solid var(--gold-500); pointer-events:none;
+  animation:fab-ring 2.2s ease-out infinite;
+}
+.chatbot-fab:not(.seen):not(.open) .icon-chat{animation:none;}
+
+/* panel naik sedikit agar tidak menutupi maskot */
+.chatbot-panel{bottom:162px; height:min(480px, calc(100vh - 190px));}
+
+/* header panel: avatar maskot + titik online */
+.chatbot-avatar{
+  position:relative; flex:none; width:42px; height:42px; border-radius:50%;
+  background:#fff; border:2px solid var(--gold-500);
+}
+.chatbot-avatar img{display:block; width:100%; height:100%; border-radius:50%; object-fit:cover;}
+.chatbot-head .chatbot-avatar .dot{
+  position:absolute; right:-3px; bottom:-3px; width:12px; height:12px;
+  border:2px solid var(--navy-900);
+}
+
+/* gelembung bot: avatar maskot di sisi kiri (hanya pada gelembung terakhir dari satu rangkaian) */
+.chat-bubble.bot, .chat-typing{position:relative; margin-left:38px;}
+.chat-bubble.bot{max-width:calc(100% - 46px);}
+.chat-bubble.bot::before, .chat-typing::before{
+  content:""; position:absolute; left:-38px; bottom:0; width:30px; height:30px; border-radius:50%;
+  background:#fff url('../img/maskot-taro-avatar.png') center/cover no-repeat;
+  border:1px solid var(--line);
+}
+.chat-bubble.bot:has(+ .chat-bubble.bot)::before{display:none;}
+
+@media (max-width:480px){
+  .chatbot-fab{right:20px; bottom:12px; width:auto; height:auto;}
+  .chatbot-mascot{width:60px;}
+  .chatbot-badge{width:28px; height:28px; right:-10px;}
+  .chatbot-panel{right:16px; bottom:130px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .chatbot-mascot{animation:none !important;}
+}
+
+/* ---------- Balon sapaan di atas maskot ---------- */
+.chatbot-label{
+  position:absolute; right:-6px; bottom:calc(100% + 34px);
+  width:max-content; max-width:190px;
+  padding:9px 14px 10px; border-radius:12px; text-align:left; line-height:1.3;
+  background:var(--navy-900); color:#fff;
+  border:1.5px solid var(--gold-500);
+  box-shadow:0 8px 22px rgba(10,42,67,.28);
+  pointer-events:none;
+  animation:label-in .5s 2.2s cubic-bezier(.34,1.56,.64,1) backwards;
+}
+.chatbot-label small{
+  display:block; margin-bottom:2px;
+  font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--gold-500);
+}
+.chatbot-label b{display:block; font-size:13px; font-weight:600;}
+.chatbot-label::after{                      /* ekor balon menunjuk ke maskot */
+  content:""; position:absolute; right:34px; bottom:-7px;
+  width:12px; height:12px; background:var(--navy-900);
+  border-right:1.5px solid var(--gold-500); border-bottom:1.5px solid var(--gold-500);
+  transform:rotate(45deg);
+}
+.chatbot-fab.seen .chatbot-label, .chatbot-fab.open .chatbot-label{display:none;}
+@keyframes label-in{from{opacity:0; transform:translateY(8px) scale(.9);} to{opacity:1; transform:none;}}
+@media (max-width:480px){
+  .chatbot-label{max-width:172px; right:-4px; padding:8px 12px 9px;}
+  .chatbot-label b{font-size:12px;}
+  .chatbot-label::after{right:26px;}
+}
+@media (prefers-reduced-motion: reduce){
+  .chatbot-label{animation:none !important;}
+}
+
+/* ---------- Label permanen "CHATBOT" tepat di atas kepala maskot ---------- */
+.chatbot-tag{
+  position:absolute; left:50%; bottom:calc(100% + 2px); transform:translateX(-50%);
+  padding:3px 11px; border-radius:999px; white-space:nowrap; pointer-events:none;
+  background:var(--navy-900); color:#fff;
+  border:1.5px solid var(--gold-500);
+  box-shadow:0 4px 10px rgba(10,42,67,.3);
+  font:700 10.5px/1.25 'Poppins',sans-serif; letter-spacing:.12em; text-transform:uppercase;
+}
+.chatbot-fab.open .chatbot-tag{display:none;}
+@media (max-width:480px){
+  .chatbot-tag{font-size:9.5px; padding:2px 9px;}
+}
