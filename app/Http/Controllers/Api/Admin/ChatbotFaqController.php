@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Services\Faq\FaqCsv;
 use App\Services\Faq\FaqXlsx;
+use App\Services\Similarity\SimilarityService;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,7 +29,7 @@ class ChatbotFaqController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = ChatbotFaq::query()
-            ->select(['id', 'pertanyaan', 'jawaban', 'kata_kunci', 'dilatih_oleh', 'created_at', 'updated_at']);
+            ->select(['id', 'pertanyaan', 'jawaban', 'kata_kunci', 'kategori', 'dilatih_oleh', 'created_at', 'updated_at']);
 
         if ($search !== '') {
             $like = '%' . $search . '%';
@@ -39,7 +40,10 @@ class ChatbotFaqController extends Controller
             });
         }
 
-        return $this->ok(['data' => $query->orderByDesc('created_at')->orderByDesc('id')->get()]);
+        return $this->ok([
+            'data'     => $query->orderByDesc('created_at')->orderByDesc('id')->get(),
+            'kategori' => SimilarityService::daftarKategori(),
+        ]);
     }
 
     public function handle(Request $request): JsonResponse
@@ -141,6 +145,15 @@ class ChatbotFaqController extends Controller
         $dalamFile = [];
 
         foreach ($hasil['baris'] as $r) {
+            if (($r['kategori'] ?? '') !== '') {
+                $kanonik = SimilarityService::kategoriKanonik($r['kategori']);
+                if ($kanonik === null) {
+                    $galat[] = ['baris' => $r['no'], 'pesan' => 'Kategori "' . $r['kategori'] . '" tidak dikenal. Pilihan: ' . implode(', ', SimilarityService::daftarKategori()) . '.'];
+                    continue;
+                }
+                $r['kategori'] = $kanonik;
+            }
+
             if ($pesan = $this->cekBaris($r)) {
                 $galat[] = ['baris' => $r['no'], 'pesan' => $pesan];
                 continue;
@@ -169,13 +182,15 @@ class ChatbotFaqController extends Controller
         $waktu    = now()->format('Y-m-d H:i:s');
         $penjawab = $user->username;
         $punyaKk  = $hasil['punya_kata_kunci'];
+        $punyaKat = $hasil['punya_kategori'];
 
-        DB::transaction(function () use ($baru, $ubah, $waktu, $penjawab, $punyaKk) {
+        DB::transaction(function () use ($baru, $ubah, $waktu, $penjawab, $punyaKk, $punyaKat) {
             foreach (array_chunk($baru, 200) as $kelompok) {
                 ChatbotFaq::query()->insert(array_map(fn (array $r) => [
                     'pertanyaan'   => $r['pertanyaan'],
                     'jawaban'      => $r['jawaban'],
                     'kata_kunci'   => ($r['kata_kunci'] ?? '') !== '' ? $r['kata_kunci'] : null,
+                    'kategori'     => ($r['kategori'] ?? '') !== '' ? $r['kategori'] : null,
                     'dilatih_oleh' => $penjawab,
                     'created_at'   => $waktu,
                     'updated_at'   => $waktu,
@@ -191,9 +206,14 @@ class ChatbotFaqController extends Controller
                 if ($punyaKk) {
                     $data['kata_kunci'] = ($r['kata_kunci'] ?? '') !== '' ? $r['kata_kunci'] : null;
                 }
+                if ($punyaKat) {
+                    $data['kategori'] = ($r['kategori'] ?? '') !== '' ? $r['kategori'] : null;
+                }
                 ChatbotFaq::query()->whereKey($id)->update($data);
             }
         });
+
+        SimilarityService::lupakanCache(); // insert/update massal tidak memicu event model
 
         $tambah = count($baru);
         $diubah = count($ubah);
@@ -219,7 +239,7 @@ class ChatbotFaqController extends Controller
     private function barisEkspor(): \Generator
     {
         $cursor = ChatbotFaq::query()->toBase()
-            ->select(['pertanyaan', 'jawaban', 'kata_kunci'])
+            ->select(['pertanyaan', 'jawaban', 'kata_kunci', 'kategori'])
             ->orderBy('id')
             ->cursor();
 
@@ -228,6 +248,7 @@ class ChatbotFaqController extends Controller
                 'pertanyaan' => $r->pertanyaan,
                 'jawaban'    => $r->jawaban,
                 'kata_kunci' => $r->kata_kunci,
+                'kategori'   => $r->kategori,
             ];
         }
     }
@@ -264,11 +285,15 @@ class ChatbotFaqController extends Controller
         if ($err = $this->tooLong($pertanyaan, $kataKunci)) {
             return $err;
         }
+        if (($kategori = $this->kategoriDariRequest($request)) === false) {
+            return $this->fail('Kategori tidak valid.', 400);
+        }
 
         $faq = ChatbotFaq::create([
             'pertanyaan' => $pertanyaan,
             'jawaban'    => $jawaban,
             'kata_kunci' => $kataKunci !== '' ? $kataKunci : null,
+            'kategori'   => $kategori,
             'dilatih_oleh' => $request->user('admin')->username,
         ]);
 
@@ -288,6 +313,9 @@ class ChatbotFaqController extends Controller
         if ($err = $this->tooLong($pertanyaan, $kataKunci)) {
             return $err;
         }
+        if (($kategori = $this->kategoriDariRequest($request)) === false) {
+            return $this->fail('Kategori tidak valid.', 400);
+        }
 
         $faq = ChatbotFaq::find($id);
         if (! $faq) {
@@ -298,6 +326,7 @@ class ChatbotFaqController extends Controller
             'pertanyaan' => $pertanyaan,
             'jawaban'    => $jawaban,
             'kata_kunci' => $kataKunci !== '' ? $kataKunci : null,
+            'kategori'   => $kategori,
             'dilatih_oleh' => $request->user('admin')->username, // admin terakhir yang mengubah
         ]);
 
@@ -324,6 +353,20 @@ class ChatbotFaqController extends Controller
         ActivityLogger::log('hapus_faq_chatbot', "Menghapus data latih chatbot: \"{$teks}\".", $request->user('admin'));
 
         return $this->ok();
+    }
+
+    /**
+     * Kategori dari form: null = dikosongkan (belum dikategorikan), string = nama baku,
+     * false = nama tidak dikenal.
+     */
+    private function kategoriDariRequest(Request $request): string|false|null
+    {
+        $nama = trim((string) $request->input('kategori', ''));
+        if ($nama === '') {
+            return null;
+        }
+
+        return SimilarityService::kategoriKanonik($nama) ?? false;
     }
 
     /** @return array{0:string,1:string,2:string} */

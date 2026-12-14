@@ -6,6 +6,119 @@ document.addEventListener('DOMContentLoaded', () => {
   const input = document.getElementById('chatbotInput');
 
   let greeted = false;
+  let kategoriAktif = null;   // topik (klaster) yang dipilih pengunjung; null = tanya ke semua topik
+  let topikCache = null;
+
+  /* Gaya tambahan untuk tombol topik & penanda topik aktif (memakai variabel warna situs). */
+  const gaya = document.createElement('style');
+  gaya.textContent = `
+    .chat-topic-list{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+    .chat-topic-list .chat-suggest{border-radius:999px; font-weight:600; padding:6px 12px;}
+    .chat-topic-bar{
+      flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:6px 12px; font-size:12.5px; border-top:1px solid var(--line);
+      background:var(--surface); color:var(--heading-900);
+    }
+    .chat-topic-bar[hidden]{display:none;}
+    .chat-topic-change{
+      font:inherit; font-size:12px; color:inherit; background:transparent; cursor:pointer;
+      border:1px solid var(--line); border-radius:999px; padding:3px 10px;
+    }
+    .chat-topic-change:hover, .chat-topic-change:focus-visible{border-color:var(--gold-500); outline:none;}
+  `;
+  document.head.appendChild(gaya);
+
+  /* Penanda "Topik: ..." di atas kolom ketik */
+  const topikBar = document.createElement('div');
+  topikBar.className = 'chat-topic-bar';
+  topikBar.hidden = true;
+  const topikLabel = document.createElement('span');
+  const topikGanti = document.createElement('button');
+  topikGanti.type = 'button';
+  topikGanti.className = 'chat-topic-change';
+  topikGanti.textContent = 'Ganti topik';
+  topikBar.appendChild(topikLabel);
+  topikBar.appendChild(topikGanti);
+  messages.insertAdjacentElement('afterend', topikBar);
+
+  function setTopik(nama){
+    kategoriAktif = nama || null;
+    topikBar.hidden = !kategoriAktif;
+    topikLabel.textContent = '';
+    if(kategoriAktif){
+      topikLabel.appendChild(document.createTextNode('Topik: '));
+      const b = document.createElement('strong');
+      b.textContent = kategoriAktif;
+      topikLabel.appendChild(b);
+    }
+  }
+  topikGanti.addEventListener('click', () => tampilkanTopik(false));
+
+  async function muatTopik(){
+    if(topikCache) return topikCache;
+    const res = await bp2tlChatbotKategori();
+    if(res && res.success && Array.isArray(res.kategori)) topikCache = res.kategori;
+    return topikCache || [];
+  }
+
+  /* Tombol pilihan topik (mis. Diklat Pelaut). Boleh diabaikan: pengunjung tetap bisa langsung mengetik. */
+  async function tampilkanTopik(awal){
+    const daftar = await muatTopik();
+    if(!daftar.length) return;
+
+    const el = document.createElement('div');
+    el.className = 'chat-bubble bot';
+    const lead = document.createElement('div');
+    lead.textContent = awal
+      ? 'Pilih topik di bawah ini, atau langsung ketik pertanyaan Anda.'
+      : 'Silakan pilih topik lain, atau langsung ketik pertanyaan Anda.';
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-topic-list';
+
+    daftar.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chat-suggest';
+      b.textContent = t.nama;
+      b.addEventListener('click', () => pilihTopik(t.nama));
+      wrap.appendChild(b);
+    });
+    if(!awal && kategoriAktif){
+      const semua = document.createElement('button');
+      semua.type = 'button';
+      semua.className = 'chat-suggest';
+      semua.textContent = 'Semua topik';
+      semua.addEventListener('click', () => {
+        setTopik(null);
+        addBotBubble('Baik, pertanyaan Anda akan dicari di semua topik.');
+      });
+      wrap.appendChild(semua);
+    }
+
+    el.appendChild(lead);
+    el.appendChild(wrap);
+    messages.appendChild(el);
+    scrollToBottom();
+  }
+
+  async function pilihTopik(nama){
+    addUserBubble(nama);
+    setTopik(nama);
+    const typingEl = addTyping();
+    const res = await bp2tlChatbotKategori(nama);
+    typingEl.remove();
+
+    const contoh = (res && res.success && Array.isArray(res.contoh)) ? res.contoh : [];
+    if(contoh.length){
+      addSuggestions(contoh, {
+        lead: 'Topik ' + nama + ' dipilih. Silakan ketik pertanyaan Anda, atau pilih salah satu contoh berikut.',
+        foot: 'Ingin topik lain? Tekan "Ganti topik" di atas kolom ketik.'
+      });
+    }else{
+      addBotBubble('Topik ' + nama + ' dipilih. Silakan ketik pertanyaan Anda.');
+    }
+    input.focus();
+  }
 
   function openPanel(){
     panel.classList.remove('closing');
@@ -19,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => {
         typingEl.remove();
         addBotBubble('Halo, sobat BP2TL! Saya Taro, asisten virtual BP2TL Jakarta. Tanyakan apa saja seputar layanan BP2TL, nanti saya bantu jawab sesuai data yang ada. Kalau belum ada jawabannya, Anda bisa mengajukan pertanyaan lewat tab "Ajukan Pertanyaan".');
+        tampilkanTopik(true);
       }, 700);
     }
   }
@@ -42,7 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addUserBubble(text);
     const typingEl = addTyping();
 
-    const res = await bp2tlTanyaChatbot(text);
+    const res = await bp2tlTanyaChatbot(text, kategoriAktif || '');
     typingEl.remove();
 
     if(!res.success){
@@ -76,12 +190,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* Pertanyaan yang mirip/ambigu: tawarkan pilihan yang bisa diklik */
-  function addSuggestions(list){
+  function addSuggestions(list, opsi = {}){
     const el = document.createElement('div');
     el.className = 'chat-bubble bot';
 
     const lead = document.createElement('div');
-    lead.textContent = 'Saya belum menemukan jawaban yang pasti. Apakah maksud Anda salah satu dari ini?';
+    lead.textContent = opsi.lead || 'Saya belum menemukan jawaban yang pasti. Apakah maksud Anda salah satu dari ini?';
 
     const wrap = document.createElement('div');
     wrap.className = 'chat-suggest-list';
@@ -96,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const foot = document.createElement('span');
     foot.className = 'src';
-    foot.textContent = 'Bukan yang dimaksud? Ajukan sebagai pertanyaan resmi lewat tab "Ajukan Pertanyaan".';
+    foot.textContent = opsi.foot || 'Bukan yang dimaksud? Ajukan sebagai pertanyaan resmi lewat tab "Ajukan Pertanyaan".';
 
     el.appendChild(lead);
     el.appendChild(wrap);

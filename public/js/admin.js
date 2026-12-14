@@ -421,17 +421,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function renderFaqTable(){
-    faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="4">Memuat data...</td></tr>`;
+    faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="5">Memuat data...</td></tr>`;
 
     const res = await bp2tlChatbotFaqList(faqSearchInput.value.trim());
     if(!res.success){
-      faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="4">${bp2tlEscapeHtml(res.message || 'Gagal memuat data dari server.')}</td></tr>`;
+      faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="5">${bp2tlEscapeHtml(res.message || 'Gagal memuat data dari server.')}</td></tr>`;
       return;
     }
 
     faqCache = res.data;
     if(faqCache.length === 0){
-      faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="4">Belum ada data latih chatbot. Tambahkan lewat form di atas.</td></tr>`;
+      faqTableBody.innerHTML = `<tr class="empty-row"><td colspan="5">Belum ada data latih chatbot. Tambahkan lewat form di atas.</td></tr>`;
       return;
     }
 
@@ -442,6 +442,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <td data-label="Pertanyaan"><div class="faq-clamp">${bp2tlEscapeHtml(item.pertanyaan)}</div></td>
         <td data-label="Jawaban"><div class="faq-clamp">${bp2tlEscapeHtml(faqTruncate(item.jawaban, 400))}</div></td>
         <td data-label="Kata Kunci">${item.kata_kunci ? `<div class="faq-clamp faq-clamp-2">${bp2tlEscapeHtml(item.kata_kunci)}</div>` : '<span class="hint">-</span>'}</td>
+        <td data-label="Kategori">${item.kategori ? bp2tlEscapeHtml(item.kategori) : '<span class="hint">-</span>'}</td>
         <td class="actions-cell" data-label="Aksi">
           <div class="faq-actions">
             <button type="button" class="btn btn-ghost btn-sm" data-edit-faq="${item.id}">Edit</button>
@@ -464,11 +465,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pertanyaan = document.getElementById('faqPertanyaan').value.trim();
     const jawaban    = document.getElementById('faqJawaban').value.trim();
     const kataKunci  = document.getElementById('faqKataKunci').value.trim();
+    const kategori   = document.getElementById('faqKategori').value;
     if(!pertanyaan || !jawaban) return;
 
     faqSubmitBtn.disabled = true;
     faqSubmitBtn.textContent = 'Menyimpan...';
-    const res = await bp2tlChatbotFaqCreate(pertanyaan, jawaban, kataKunci);
+    const res = await bp2tlChatbotFaqCreate(pertanyaan, jawaban, kataKunci, kategori);
     faqSubmitBtn.disabled = false;
     faqSubmitBtn.textContent = 'Tambah ke Chatbot';
 
@@ -490,6 +492,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const item = faqCache.find(i => String(i.id) === String(id));
     if(!item) return;
 
+    // Pilihan kategori diambil dari form tambah (sumber tunggal: config/bp2tl.php).
+    const opsiKategori = Array.from(document.getElementById('faqKategori').options).map(o =>
+      `<option value="${bp2tlEscapeHtml(o.value)}"${o.value === (item.kategori || '') ? ' selected' : ''}>${bp2tlEscapeHtml(o.textContent)}</option>`
+    ).join('');
+
     modalBody.innerHTML = `
       <div class="modal-head">
         <h3 style="margin:0;">Ubah Data Latih Chatbot</h3>
@@ -509,6 +516,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           <input type="text" id="faqEditKataKunci" value="${item.kata_kunci ? bp2tlEscapeHtml(item.kata_kunci) : ''}">
           <span class="hint">Pisahkan dengan koma.</span>
         </div>
+        <div class="field">
+          <label for="faqEditKategori">Kategori (topik chatbot)</label>
+          <select id="faqEditKategori">${opsiKategori}</select>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-danger" id="modalDeleteFaqBtn">Hapus</button>
           <div style="flex:1;"></div>
@@ -527,13 +538,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const pertanyaan = document.getElementById('faqEditPertanyaan').value.trim();
       const jawaban    = document.getElementById('faqEditJawaban').value.trim();
       const kataKunci  = document.getElementById('faqEditKataKunci').value.trim();
+      const kategori   = document.getElementById('faqEditKategori').value;
       if(!pertanyaan || !jawaban) return;
 
       const submitBtn = document.getElementById('faqEditSubmitBtn');
       submitBtn.disabled = true;
       submitBtn.textContent = 'Menyimpan...';
 
-      const res = await bp2tlChatbotFaqUpdate(item.id, pertanyaan, jawaban, kataKunci);
+      const res = await bp2tlChatbotFaqUpdate(item.id, pertanyaan, jawaban, kataKunci, kategori);
 
       submitBtn.disabled = false;
       submitBtn.textContent = 'Simpan Perubahan';

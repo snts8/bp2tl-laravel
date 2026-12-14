@@ -41,6 +41,7 @@ Route::prefix('api')->group(function () {
     Route::post('ajukan', [TicketController::class, 'store'])->middleware('throttle:ajukan');     // ajukan.php
     Route::get('lacak', [TicketController::class, 'show'])->middleware('throttle:lacak');        // lacak.php
     Route::post('chatbot', [ChatbotController::class, 'ask'])->middleware('throttle:chatbot');   // chatbot.php
+    Route::get('chatbot/kategori', [ChatbotController::class, 'kategori'])->middleware('throttle:chatbot');
     Route::get('settings', [SettingsController::class, 'index']);                                // settings_get.php
 
     // ---- Sesi (realm = ?realm=admin|superadmin) ----

@@ -139,6 +139,16 @@
               <input type="text" id="faqKataKunci" placeholder="mis. SIB, surat izin berlayar, izin berlayar">
               <span class="hint">Pisahkan dengan koma. Membantu chatbot mengenali variasi kata/singkatan yang mungkin dipakai masyarakat, di luar kata-kata yang sudah ada di pertanyaan &amp; jawaban di atas.</span>
             </div>
+            <div class="field">
+              <label for="faqKategori">Kategori (topik chatbot)</label>
+              <select id="faqKategori">
+                <option value="">Belum dikategorikan</option>
+                @foreach (config('bp2tl.kategori_chatbot', []) as $kat)
+                  <option value="{{ $kat }}">{{ $kat }}</option>
+                @endforeach
+              </select>
+              <span class="hint">Pengunjung bisa memilih topik di chatbot, dan pertanyaannya dicari di kategori itu lebih dulu agar jawaban lebih cepat. Bila dikosongkan, data tetap ditemukan lewat pencarian ke semua data.</span>
+            </div>
             <button type="submit" class="btn btn-primary" id="faqSubmitBtn">Tambah ke Chatbot</button>
           </form>
 
@@ -149,12 +159,12 @@
               <div class="faq-io-actions">
                 <button type="button" class="btn btn-primary" id="faqExportBtn">Ekspor semua ke Excel (.xlsx)</button>
               </div>
-              <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, dan <strong>kata_kunci</strong>. Format Excel langsung tampil rapi (kolom terpisah, jawaban panjang membungkus). File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
+              <span class="hint">Mengunduh seluruh data latih dengan kolom <strong>pertanyaan</strong>, <strong>jawaban</strong>, <strong>kata_kunci</strong>, dan <strong>kategori</strong>. Format Excel langsung tampil rapi (kolom terpisah, jawaban panjang membungkus). File ini juga bisa dipakai sebagai template impor (bila datanya masih kosong, yang terunduh hanya nama kolom).</span>
             </div>
             <div class="field">
               <label for="faqImportFile">Impor dari file Excel atau CSV</label>
               <input type="file" id="faqImportFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-              <span class="hint">Baris pertama harus berisi nama kolom: <strong>pertanyaan</strong> dan <strong>jawaban</strong> (wajib), <strong>kata_kunci</strong> (opsional). Untuk file Excel, data dibaca dari lembar pertama; untuk CSV, pemisah <code>;</code> atau <code>,</code> dikenali otomatis. Maksimal 2 MB / 2000 baris per impor.</span>
+              <span class="hint">Baris pertama harus berisi nama kolom: <strong>pertanyaan</strong> dan <strong>jawaban</strong> (wajib), <strong>kata_kunci</strong> dan <strong>kategori</strong> (opsional; kategori harus salah satu pilihan di form di atas). Untuk file Excel, data dibaca dari lembar pertama; untuk CSV, pemisah <code>;</code> atau <code>,</code> dikenali otomatis. Maksimal 2 MB / 2000 baris per impor.</span>
             </div>
             <div class="field">
               <label for="faqImportDup">Jika pertanyaan sudah ada di chatbot</label>
@@ -176,9 +186,10 @@
           <div class="table-wrap faq-wrap">
             <table class="qtable faq-table">
               <colgroup>
+                <col style="width:25%">
                 <col style="width:30%">
-                <col style="width:36%">
-                <col style="width:16%">
+                <col style="width:14%">
+                <col style="width:13%">
                 <col style="width:18%">
               </colgroup>
               <thead>
@@ -186,6 +197,7 @@
                   <th>Pertanyaan</th>
                   <th>Jawaban</th>
                   <th>Kata Kunci</th>
+                  <th>Kategori</th>
                   <th>Aksi</th>
                 </tr>
               </thead>

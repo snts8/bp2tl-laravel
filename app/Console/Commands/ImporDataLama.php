@@ -146,6 +146,7 @@ class ImporDataLama extends Command
             return self::FAILURE;
         }
 
+        \App\Services\Similarity\SimilarityService::lupakanCache();
         $this->info('Impor selesai. Semua jumlah baris cocok.');
 
         return self::SUCCESS;

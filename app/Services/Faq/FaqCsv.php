@@ -11,7 +11,7 @@ use InvalidArgumentException;
  */
 final class FaqCsv
 {
-    public const KOLOM = ['pertanyaan', 'jawaban', 'kata_kunci'];
+    public const KOLOM = ['pertanyaan', 'jawaban', 'kata_kunci', 'kategori'];
 
     private const ALIAS = [
         'pertanyaan'           => 'pertanyaan',
@@ -23,13 +23,17 @@ final class FaqCsv
         'kata_kunci_tambahan'  => 'kata_kunci',
         'keywords'             => 'kata_kunci',
         'keyword'              => 'kata_kunci',
+        'kategori'             => 'kategori',
+        'category'             => 'kategori',
+        'topik'                => 'kategori',
+        'klaster'              => 'kategori',
     ];
 
     /** Karakter awal yang membuat Excel menganggap sel sebagai rumus. */
     private const PEMICU_RUMUS = "=+-@\t\r";
 
     /**
-     * @return array{punya_kata_kunci: bool, baris: list<array{no:int, pertanyaan:string, jawaban:string, kata_kunci?:string}>}
+     * @return array{punya_kata_kunci: bool, punya_kategori: bool, baris: list<array{no:int, pertanyaan:string, jawaban:string, kata_kunci?:string, kategori?:string}>}
      *
      * @throws InvalidArgumentException bila file kosong atau kolom wajib tidak ada.
      */
@@ -98,6 +102,9 @@ final class FaqCsv
             if (isset($peta['kata_kunci'])) {
                 $row['kata_kunci'] = $this->sel($rec, $peta['kata_kunci']);
             }
+            if (isset($peta['kategori'])) {
+                $row['kategori'] = $this->sel($rec, $peta['kategori']);
+            }
             $baris[] = $row;
         }
 
@@ -107,6 +114,7 @@ final class FaqCsv
 
         return [
             'punya_kata_kunci' => isset($peta['kata_kunci']),
+            'punya_kategori'   => isset($peta['kategori']),
             'baris'            => $baris,
         ];
     }
@@ -129,6 +137,7 @@ final class FaqCsv
                 $this->amankan((string) ($r['pertanyaan'] ?? '')),
                 $this->amankan((string) ($r['jawaban'] ?? '')),
                 $this->amankan((string) ($r['kata_kunci'] ?? '')),
+                $this->amankan((string) ($r['kategori'] ?? '')),
             ], $pemisah, '"', '', "\r\n");
         }
     }
@@ -205,7 +214,7 @@ final class FaqCsv
         if (! isset($peta['pertanyaan'], $peta['jawaban'])) {
             throw new InvalidArgumentException(
                 'Nama kolom pada baris pertama tidak sesuai. File harus memiliki kolom "pertanyaan" dan "jawaban" '
-                . '(opsional "kata_kunci"). Unduh hasil ekspor untuk contoh format.'
+                . '(opsional "kata_kunci" dan "kategori"). Unduh hasil ekspor untuk contoh format.'
             );
         }
 

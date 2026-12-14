@@ -19,7 +19,7 @@ class FaqXlsxTest extends TestCase
     {
         $jawabanPanjang = "BP2TL Jakarta menyelenggarakan fungsi:\n· Penyusunan rencana & program;\n\n· Sertifikasi \"profesi\"; 'ok' <b>";
         $path = $this->ekspor([
-            ['pertanyaan' => 'Apa fungsi BP2TL?', 'jawaban' => $jawabanPanjang, 'kata_kunci' => 'fungsi; tugas'],
+            ['pertanyaan' => 'Apa fungsi BP2TL?', 'jawaban' => $jawabanPanjang, 'kata_kunci' => 'fungsi; tugas', 'kategori' => 'Informasi Umum'],
             ['pertanyaan' => '=SUM(1+1) rumus?',  'jawaban' => '+62 812 é ü',     'kata_kunci' => null],
         ]);
 
@@ -33,6 +33,9 @@ class FaqXlsxTest extends TestCase
         $this->assertCount(2, $hasil['baris']);
         $this->assertSame($jawabanPanjang, $hasil['baris'][0]['jawaban']);
         $this->assertSame('fungsi; tugas', $hasil['baris'][0]['kata_kunci']);
+        $this->assertTrue($hasil['punya_kategori']);
+        $this->assertSame('Informasi Umum', $hasil['baris'][0]['kategori']);
+        $this->assertSame('', $hasil['baris'][1]['kategori']);
         $this->assertSame('=SUM(1+1) rumus?', $hasil['baris'][1]['pertanyaan']); // tidak diberi awalan '
         $this->assertSame(2, $hasil['baris'][0]['no']);
     }
@@ -46,7 +49,7 @@ class FaqXlsxTest extends TestCase
             unlink($path);
         }
 
-        $this->assertSame(['pertanyaan', 'jawaban', 'kata_kunci'], $records[0]);
+        $this->assertSame(['pertanyaan', 'jawaban', 'kata_kunci', 'kategori'], $records[0]);
         $this->assertCount(1, $records);
     }
 

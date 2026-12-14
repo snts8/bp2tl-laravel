@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pertanyaan;
 use App\Models\PertanyaanHistory;
 use App\Services\ActivityLogger;
+use App\Services\Similarity\SimilarityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -136,6 +137,8 @@ class TicketAdminController extends Controller
 
             return $n;
         });
+
+        SimilarityService::lupakanCache(); // salinan history ikut terhapus -> segarkan otak chatbot
 
         if ($terhapus === 0) {
             return $this->fail('Kode tiket tidak ditemukan atau sudah terhapus.', 404);

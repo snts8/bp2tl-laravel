@@ -213,6 +213,31 @@ final class SimilarityEngine
     }
 
     /**
+     * Menyiapkan INDEKS pencarian: memecah kata tiap entri + menghitung sebaran kata (df).
+     * Bagian ini yang paling berat, jadi hasilnya dirancang untuk di-cache (lihat SimilarityService)
+     * dan dipakai berulang oleh cariDiIndeks() tanpa mengolah ulang seluruh database.
+     *
+     * @param  array<int,array{code:?string,p:string,j:string,kk:string}>  $entries
+     * @return array{entries:array<int,array>,df:array<string,int>,n:int}
+     */
+    public function siapkan(array $entries): array
+    {
+        $df = [];
+        foreach ($entries as $i => $x) {
+            $q = $this->tokens($x['p']);
+            $k = $this->tokens($x['kk']);
+            $entries[$i]['q'] = $q;
+            $entries[$i]['k'] = $k;
+            $entries[$i]['a'] = $this->tokens($x['j']); // kata dalam jawaban (dipakai sebagai petunjuk lemah)
+            foreach ($q + $k as $kata => $_) {
+                $df[$kata] = ($df[$kata] ?? 0) + 1;
+            }
+        }
+
+        return ['entries' => $entries, 'df' => $df, 'n' => count($entries)];
+    }
+
+    /**
      * Cari pertanyaan yang serupa di seluruh basis pengetahuan.
      *
      * @param  array<int,array{code:?string,p:string,j:string,kk:string}>  $entries
@@ -222,43 +247,45 @@ final class SimilarityEngine
      */
     public function cari(string $teks, array $entries): array
     {
-        $hasil = [
-            'status'       => 'none',
-            'skor'         => 0.0,
-            'pertanyaan'   => null,
-            'jawaban'      => null,
-            'code'         => null,
-            'oleh'         => null, // username admin yang menjawab/melatih entri ini (bisa null)
-            'saran'        => [],
-            'saran_detail' => [], // sama dengan 'saran' tapi lengkap dengan jawabannya
-        ];
+        if ($this->tokens($teks) === [] || $entries === []) {
+            return $this->hasilKosong();
+        }
+
+        return $this->cariDiIndeks($teks, $this->siapkan($entries));
+    }
+
+    /**
+     * Mencari di indeks hasil siapkan().
+     *
+     * $kandidat (opsional) = daftar kunci entri yang boleh dinilai (mis. satu kategori/klaster).
+     * Bobot kata tetap dihitung dari SELURUH indeks, sehingga skornya sebanding dengan pencarian
+     * ke semua data dan ambang (AMBANG_COCOK dsb.) tetap berlaku sama.
+     *
+     * @param  array{entries:array<int,array>,df:array<string,int>,n:int}  $indeks
+     * @param  list<int>|null  $kandidat
+     */
+    public function cariDiIndeks(string $teks, array $indeks, ?array $kandidat = null): array
+    {
+        $hasil = $this->hasilKosong();
 
         $qt = $this->tokens($teks);
         if (!$qt) {
             return $hasil;
         }
 
-        $n = count($entries);
+        $entries = $indeks['entries'];
+        $df      = $indeks['df'];
+        $n       = $indeks['n'];
         if ($n === 0) {
             return $hasil;
         }
 
-        // --- token tiap entri + hitung sebaran kata (df) untuk pembobotan ---
-        $df = [];
-        foreach ($entries as $i => $x) {
-            $q = $this->tokens($x['p']);
-            $k = $this->tokens($x['kk']);
-            $entries[$i]['q'] = $q;
-            $entries[$i]['k'] = $k;
-            $entries[$i]['a'] = null;
-            foreach ($q + $k as $kata => $_) {
-                $df[$kata] = ($df[$kata] ?? 0) + 1;
-            }
-        }
-
-        // --- nilai semua entri ---
+        // --- nilai entri kandidat (atau semua) ---
         $skor = [];
-        foreach ($entries as $i => $x) {
+        foreach ($kandidat ?? array_keys($entries) as $i) {
+            if (!isset($entries[$i])) {
+                continue;
+            }
             $skor[$i] = $this->skor($qt, $entries[$i], $df, $n);
         }
         arsort($skor);
@@ -321,5 +348,19 @@ final class SimilarityEngine
         $hasil['status'] = 'saran';
 
         return $hasil;
+    }
+
+    private function hasilKosong(): array
+    {
+        return [
+            'status'       => 'none',
+            'skor'         => 0.0,
+            'pertanyaan'   => null,
+            'jawaban'      => null,
+            'code'         => null,
+            'oleh'         => null, // username admin yang menjawab/melatih entri ini (bisa null)
+            'saran'        => [],
+            'saran_detail' => [], // sama dengan 'saran' tapi lengkap dengan jawabannya
+        ];
     }
 }

@@ -82,7 +82,13 @@ function bp2tlAjukan(data){ return bp2tlApiPost('ajukan', data); }
 function bp2tlLacak(code){ return bp2tlApiGet('lacak', { kode: code }); }
 
 /* ---------- Publik: chatbot ---------- */
-function bp2tlTanyaChatbot(pesan){ return bp2tlApiPost('chatbot', { pesan }); }
+function bp2tlTanyaChatbot(pesan, kategori = ''){
+  return bp2tlApiPost('chatbot', kategori ? { pesan, kategori } : { pesan });
+}
+/* Tanpa argumen: daftar topik. Dengan nama topik: contoh pertanyaan pada topik itu. */
+function bp2tlChatbotKategori(nama = ''){
+  return bp2tlApiGet('chatbot/kategori', nama ? { nama } : {});
+}
 
 /* ---------- Sesi ---------- */
 function bp2tlLogin(username, password){ return bp2tlApiPost('login', { username, password }); }
@@ -98,11 +104,11 @@ function bp2tlHapus(code){ return bp2tlApiPost('admin/hapus', { code }); }
 function bp2tlChatbotFaqList(search = ''){
   return bp2tlApiGet('admin/chatbot-faq', search ? { search } : {});
 }
-function bp2tlChatbotFaqCreate(pertanyaan, jawaban, kataKunci){
-  return bp2tlApiPost('admin/chatbot-faq', { action:'create', pertanyaan, jawaban, kata_kunci: kataKunci });
+function bp2tlChatbotFaqCreate(pertanyaan, jawaban, kataKunci, kategori = ''){
+  return bp2tlApiPost('admin/chatbot-faq', { action:'create', pertanyaan, jawaban, kata_kunci: kataKunci, kategori });
 }
-function bp2tlChatbotFaqUpdate(id, pertanyaan, jawaban, kataKunci){
-  return bp2tlApiPost('admin/chatbot-faq', { action:'update', id, pertanyaan, jawaban, kata_kunci: kataKunci });
+function bp2tlChatbotFaqUpdate(id, pertanyaan, jawaban, kataKunci, kategori = ''){
+  return bp2tlApiPost('admin/chatbot-faq', { action:'update', id, pertanyaan, jawaban, kata_kunci: kataKunci, kategori });
 }
 function bp2tlChatbotFaqDelete(id){
   return bp2tlApiPost('admin/chatbot-faq', { action:'delete', id });
