@@ -29,7 +29,7 @@ use Throwable;
  */
 class SimilarityService
 {
-    public const CACHE_KEY = 'bp2tl.indeks_chatbot';
+    public const CACHE_KEY = 'bp2tl.indeks_chatbot.v2'; // naikkan versi bila bentuk indeks berubah
     public const CACHE_TTL = 600; // detik; jaring pengaman bila ada perubahan data yang terlewat
 
     public function __construct(private readonly SimilarityEngine $engine)

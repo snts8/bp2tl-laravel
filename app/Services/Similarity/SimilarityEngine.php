@@ -31,6 +31,8 @@ final class SimilarityEngine
     public const AMBANG_COCOK   = 0.70; // skor minimal untuk dianggap "pertanyaan yang sama"
     public const AMBANG_SARAN   = 0.45; // skor minimal untuk ditawarkan sebagai saran
     public const SELISIH_AMBIGU = 0.06; // selisih skor terlalu tipis = ambigu
+    public const MAKS_DF_JAWABAN = 3;   // kata "khas jawaban" (mis. nama orang) dianggap pembeda bila ada di <= 3 jawaban
+    public const SKOR_JAWABAN    = 0.74; // skor dasar bila kata pembeda ditemukan di jawaban (lihat skorJawaban)
     public const BOBOT_ASING    = 0.30; // pengali bobot untuk kata yang tidak ada di database mana pun
 
     /** @var array<string,int>|null */
@@ -218,23 +220,28 @@ final class SimilarityEngine
      * dan dipakai berulang oleh cariDiIndeks() tanpa mengolah ulang seluruh database.
      *
      * @param  array<int,array{code:?string,p:string,j:string,kk:string}>  $entries
-     * @return array{entries:array<int,array>,df:array<string,int>,n:int}
+     * @return array{entries:array<int,array>,df:array<string,int>,dfa:array<string,int>,n:int}
      */
     public function siapkan(array $entries): array
     {
-        $df = [];
+        $df  = [];
+        $dfa = []; // berapa jawaban yang memuat tiap kata
         foreach ($entries as $i => $x) {
             $q = $this->tokens($x['p']);
             $k = $this->tokens($x['kk']);
+            $a = $this->tokens($x['j']);
             $entries[$i]['q'] = $q;
             $entries[$i]['k'] = $k;
-            $entries[$i]['a'] = $this->tokens($x['j']); // kata dalam jawaban (dipakai sebagai petunjuk lemah)
+            $entries[$i]['a'] = $a; // kata dalam jawaban (petunjuk lemah, atau kata pembeda bila khas)
             foreach ($q + $k as $kata => $_) {
                 $df[$kata] = ($df[$kata] ?? 0) + 1;
             }
+            foreach ($a as $kata => $_) {
+                $dfa[$kata] = ($dfa[$kata] ?? 0) + 1;
+            }
         }
 
-        return ['entries' => $entries, 'df' => $df, 'n' => count($entries)];
+        return ['entries' => $entries, 'df' => $df, 'dfa' => $dfa, 'n' => count($entries)];
     }
 
     /**
@@ -261,7 +268,7 @@ final class SimilarityEngine
      * Bobot kata tetap dihitung dari SELURUH indeks, sehingga skornya sebanding dengan pencarian
      * ke semua data dan ambang (AMBANG_COCOK dsb.) tetap berlaku sama.
      *
-     * @param  array{entries:array<int,array>,df:array<string,int>,n:int}  $indeks
+     * @param  array{entries:array<int,array>,df:array<string,int>,dfa?:array<string,int>,n:int}  $indeks
      * @param  list<int>|null  $kandidat
      */
     public function cariDiIndeks(string $teks, array $indeks, ?array $kandidat = null): array
@@ -275,18 +282,42 @@ final class SimilarityEngine
 
         $entries = $indeks['entries'];
         $df      = $indeks['df'];
+        $dfa     = $indeks['dfa'] ?? [];
         $n       = $indeks['n'];
         if ($n === 0) {
             return $hasil;
         }
 
-        // --- nilai entri kandidat (atau semua) ---
+        // Kata "khas jawaban": tidak ada di pertanyaan/kata kunci mana pun, tetapi ada di (sedikit) jawaban,
+        // mis. nama orang. Memungkinkan pertanyaan terbalik: "siapa ibu untari" -> jawaban yang memuat nama itu.
+        $pembeda = [];
+        foreach ($qt as $t => $_) {
+            $t = (string) $t;
+            if (($df[$t] ?? 0) === 0 && isset($dfa[$t]) && $dfa[$t] <= self::MAKS_DF_JAWABAN) {
+                $pembeda[$t] = true;
+            }
+        }
+
+        // --- nilai entri kandidat (atau semua) lewat kemiripan pertanyaan/kata kunci ---
         $skor = [];
         foreach ($kandidat ?? array_keys($entries) as $i) {
             if (!isset($entries[$i])) {
                 continue;
             }
             $skor[$i] = $this->skor($qt, $entries[$i], $df, $n);
+        }
+
+        // --- cadangan: cari lewat isi JAWABAN, HANYA bila tak ada pertanyaan yang sudah cocok baik ---
+        // (pertanyaan yang sebelumnya sudah cocok tidak pernah berubah hasilnya oleh jalur ini)
+        $lewatJ = []; // entri yang skor akhirnya berasal dari jalur jawaban
+        if ($pembeda && ($skor === [] || max($skor) < self::AMBANG_COCOK)) {
+            foreach ($skor as $i => $s) {
+                $sj = $this->skorJawaban($qt, $pembeda, $entries[$i], $df, $n);
+                if ($sj > $s) {
+                    $skor[$i]   = $sj;
+                    $lewatJ[$i] = true;
+                }
+            }
         }
         arsort($skor);
         $urut = array_slice($skor, 0, 8, true); // [indeks => skor], skor terbesar dulu
@@ -327,6 +358,7 @@ final class SimilarityEngine
             $hasil['jawaban']    = $terbaik['j'];
             $hasil['code']       = $terbaik['code'];
             $hasil['oleh']       = $terbaik['o'] ?? null;
+            $hasil['via_jawaban'] = isset($lewatJ[$idxTerbaik]);
 
             return $hasil;
         }
@@ -350,6 +382,39 @@ final class SimilarityEngine
         return $hasil;
     }
 
+    /**
+     * Skor untuk pertanyaan terbalik: semua kata pembeda (khas jawaban) harus ada di jawaban entri ini.
+     * Skor dasar SKOR_JAWABAN (langsung dianggap cocok), naik sampai 0.90 bila kata lainnya
+     * (mis. "siapa") juga ada di pertanyaan entri. Entri yang jawabannya tak memuat semua kata pembeda -> 0.
+     *
+     * @param array<string,mixed> $qt
+     * @param array<string,bool>  $pembeda
+     */
+    private function skorJawaban(array $qt, array $pembeda, array $x, array $df, int $n): float
+    {
+        foreach ($pembeda as $t => $_) {
+            if (!isset($x['a'][$t])) {
+                return 0.0;
+            }
+        }
+
+        $lain = 0.0;
+        $kena = 0.0;
+        foreach ($qt as $t => $_) {
+            $t = (string) $t;
+            if (isset($pembeda[$t])) {
+                continue;
+            }
+            $w     = $this->bobot($df, $n, $t);
+            $lain += $w;
+            if (isset($x['q'][$t])) {
+                $kena += $w;
+            }
+        }
+
+        return self::SKOR_JAWABAN + ($lain > 0 ? 0.16 * ($kena / $lain) : 0.0);
+    }
+
     private function hasilKosong(): array
     {
         return [
@@ -359,6 +424,7 @@ final class SimilarityEngine
             'jawaban'      => null,
             'code'         => null,
             'oleh'         => null, // username admin yang menjawab/melatih entri ini (bisa null)
+            'via_jawaban'  => false, // true = ditemukan lewat isi JAWABAN (mis. nama orang), bukan lewat pertanyaannya
             'saran'        => [],
             'saran_detail' => [], // sama dengan 'saran' tapi lengkap dengan jawabannya
         ];

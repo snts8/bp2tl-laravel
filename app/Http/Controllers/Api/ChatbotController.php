@@ -52,6 +52,8 @@ class ChatbotController extends Controller
                 'code'               => $cocok['code'], // null kalau sumbernya data latih chatbot_faq
                 'dijawab_oleh'       => $cocok['oleh'], // username admin; null bila tidak tercatat
                 'kategori'           => $cocok['klaster'], // topik tempat jawaban ditemukan; null = dicari di semua data
+                // Bila ditemukan lewat isi jawaban (mis. nama orang), tampilkan pertanyaan aslinya sebagai konteks.
+                'pertanyaan_terkait' => ($cocok['via_jawaban'] ?? false) ? $cocok['pertanyaan'] : null,
                 'saran'              => [],
             ]);
         }

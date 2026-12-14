@@ -166,6 +166,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if(res.ditemukan){
       const bubble = addBotBubble(res.jawaban);
+      if(res.pertanyaan_terkait){
+        // Ditemukan lewat isi jawaban (mis. nama orang): tampilkan pertanyaan aslinya sebagai konteks.
+        const ctx = document.createElement('span');
+        ctx.className = 'src';
+        ctx.style.margin = '0 0 6px';
+        ctx.textContent = 'Terkait: ' + res.pertanyaan_terkait;
+        bubble.insertBefore(ctx, bubble.firstChild);
+      }
       if(res.dijawab_oleh){
         const by = document.createElement('span');
         by.className = 'src';
